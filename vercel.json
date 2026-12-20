@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "codex/u1-a-program-cutout-20261220": false
+      "codex/u1-a-program-cutout-20261220": false,
+      "codex/u1-a-pr307-isolated-build-20261220": false
     }
   },
   "crons": [
