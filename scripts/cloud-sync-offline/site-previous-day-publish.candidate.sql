@@ -1,6 +1,8 @@
 -- REVIEW ONLY: combined previous-day official-site SQL candidate from PR #306.
 -- NOT a migration. Do not install or invoke on any DB in this PR.
--- This official-site contract is separate from BRDB / U1-A isolated saving.
+-- OFFICIAL SITE previous-day candidate only: NOT a BRDB-API save interface.
+-- NOT the U1-A live data retrieval/save/re-read/display connection; no storage path has been established.
+-- Installation and execution require separate approval after isolated verification.
 -- The first two definitions are dependencies of the single-transaction RPC below.
 
 -- Isolated review only. The caller must independently verify the full official schedule and roster.
