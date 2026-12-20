@@ -1,0 +1,80 @@
+name: PR307 connected production build (one-shot)
+on:
+  push:
+    branches: [codex/u1-a-pr307-isolated-build-20261220]
+permissions:
+  contents: read
+concurrency:
+  group: pr307-connected-build-20261220
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install dependencies (no lifecycle scripts)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/u1a-home"
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP/u1a-home" npm_config_registry=https://registry.npmjs.org timeout --kill-after=10s 4m npm install --ignore-scripts --no-audit --no-fund
+      - name: Next.js production build (public RSS connected; no real credentials)
+        run: |
+          set -euo pipefail
+          # This is a disposable hosted runner. Separate build UID prevents the
+          # network rules from affecting GitHub's runner/checkout processes.
+          sudo -n useradd --system --user-group --no-create-home --shell /usr/sbin/nologin bs307build
+          uid="$(id -u bs307build)"
+          gid="$(id -g bs307build)"
+          build_root="$(mktemp -d /tmp/bs307-connected.XXXXXX)"
+          cleanup() {
+            sudo -n iptables -w -D OUTPUT -m owner --uid-owner "$uid" -j BS307_OUT 2>/dev/null || true
+            sudo -n iptables -w -F BS307_OUT 2>/dev/null || true
+            sudo -n iptables -w -X BS307_OUT 2>/dev/null || true
+            sudo -n ip6tables -w -D OUTPUT -m owner --uid-owner "$uid" -j BS307_OUT6 2>/dev/null || true
+            sudo -n ip6tables -w -F BS307_OUT6 2>/dev/null || true
+            sudo -n ip6tables -w -X BS307_OUT6 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          mkdir -p "$build_root/work" "$build_root/home"
+          rsync -a --exclude=.git "$GITHUB_WORKSPACE/" "$build_root/work/"
+          sudo -n chown -R "$uid:$gid" "$build_root"
+          # Resolve the existing public note.com RSS host; DNS only at setup.
+          mapfile -t note4 < <(getent ahostsv4 note.com | awk '{print $1}' | sort -u)
+          test "${#note4[@]}" -gt 0
+          sudo -n iptables -w -N BS307_OUT
+          sudo -n iptables -w -A BS307_OUT -o lo -j ACCEPT
+          sudo -n iptables -w -A BS307_OUT -p udp --dport 53 -j ACCEPT
+          sudo -n iptables -w -A BS307_OUT -p tcp --dport 53 -j ACCEPT
+          for addr in "${note4[@]}"; do
+            sudo -n iptables -w -A BS307_OUT -p tcp -d "$addr" --dport 443 -j ACCEPT
+          done
+          sudo -n iptables -w -A BS307_OUT -j REJECT
+          sudo -n ip6tables -w -N BS307_OUT6
+          sudo -n ip6tables -w -A BS307_OUT6 -o lo -j ACCEPT
+          sudo -n ip6tables -w -A BS307_OUT6 -j REJECT
+          sudo -n iptables -w -I OUTPUT 1 -m owner --uid-owner "$uid" -j BS307_OUT
+          sudo -n ip6tables -w -I OUTPUT 1 -m owner --uid-owner "$uid" -j BS307_OUT6
+          sudo -n iptables -w -C OUTPUT -m owner --uid-owner "$uid" -j BS307_OUT
+          sudo -n ip6tables -w -C OUTPUT -m owner --uid-owner "$uid" -j BS307_OUT6
+          echo "CONNECTED_RSS_ONLY: note.com IPv4 HTTPS, DNS, and local loopback allowed; all other external connections rejected for build UID"
+          sudo -n -u bs307build -- env -i \
+            PATH="$PATH" HOME="$build_root/home" NEXT_TELEMETRY_DISABLED=1 CI=true \
+            NODE_OPTIONS=--dns-result-order=ipv4first \
+            NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY \
+            NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=synthetic.invalid \
+            NEXT_PUBLIC_FIREBASE_PROJECT_ID=synthetic-project \
+            NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=synthetic.invalid \
+            NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789012 \
+            NEXT_PUBLIC_FIREBASE_APP_ID=1:123456789012:web:dummy \
+            NEXT_PUBLIC_SUPABASE_URL=https://synthetic.invalid \
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=synthetic-only \
+            SUPABASE_SERVICE_ROLE_KEY=synthetic-only \
+            BS_ADMIN_PROGRAM_PREVIEW_ENABLED=false \
+            bash -c 'cd "$1"; exec timeout --kill-after=10s 8m npm run build' _ "$build_root/work"

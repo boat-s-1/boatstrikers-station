@@ -1,11 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": {
-      "codex/u1-a-program-cutout-20261220": false,
-      "codex/u1-a-pr307-isolated-build-20261220": false
-    }
-  },
   "crons": [
     {
       "path": "/api/cron/elimination-odds-snapshots",
@@ -87,5 +81,10 @@
       "path": "/api/cron/hatsune-kiina-ai-analysis",
       "schedule": "45 21 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "codex/u1-a-pr307-isolated-build-20261220": false
+    }
+  }
 }
