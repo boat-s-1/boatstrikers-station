@@ -1,10 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": {
-      "codex/u1-a-program-cutout-20261220": false
-    }
-  },
   "crons": [
     {
       "path": "/api/cron/elimination-odds-snapshots",
