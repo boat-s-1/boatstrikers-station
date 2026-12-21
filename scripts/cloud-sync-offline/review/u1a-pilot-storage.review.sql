@@ -62,7 +62,7 @@ CREATE FUNCTION bs_u1a_pilot.write_program(
   p_day date, p_course integer, p_master bytea, p_detail bytea,
   p_master_at timestamptz, p_detail_at timestamptz, p_candidate jsonb
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = pg_catalog SET lock_timeout = '2s' AS $
+SET search_path = pg_catalog SET lock_timeout = '2s' AS $$
 DECLARE
   scope bs_u1a_pilot.target%ROWTYPE;
   m text; d text; ver text;
