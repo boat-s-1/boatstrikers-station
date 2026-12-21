@@ -2,8 +2,10 @@
 -- Do not execute against any database without separate approval and isolated SQL tests.
 -- Existing bs_gamagori tables/functions/roles, production, and Auth remain unchanged.
 -- No login, secret, target date, public RPC, or deployment is provisioned here.
--- Raw-byte persistence is still a review alternative; installation is blocked until
--- the owner decides the retention policy and backup retention is confirmed.
+-- R5 owner-approved design: preserve original bytes only in the approved isolated
+-- evidence area, NOT in the DB or DB call parameters. Only validated normalized fields
+-- and individual hashes enter the DB. Evidence location, deletion, and normalized-data
+-- backup retention still require pre-execution verification.
 BEGIN;
 CREATE SCHEMA bs_u1a_pilot;
 REVOKE ALL ON SCHEMA bs_u1a_pilot FROM PUBLIC, anon, authenticated, service_role;
@@ -15,6 +17,7 @@ CREATE TABLE bs_u1a_pilot.target (
   slot boolean PRIMARY KEY DEFAULT true CHECK (slot),
   race_date date NOT NULL,
   course_code integer NOT NULL CHECK (course_code BETWEEN 1 AND 24),
+  owner_uid uuid NOT NULL, -- separately approved, verified Supabase Auth owner UUID
   intake_from timestamptz NOT NULL,
   intake_until timestamptz NOT NULL CHECK (intake_until > intake_from),
   UNIQUE (slot, race_date, course_code)
@@ -23,8 +26,6 @@ CREATE TABLE bs_u1a_pilot.capture (
   slot boolean PRIMARY KEY CHECK (slot),
   race_date date NOT NULL,
   course_code integer NOT NULL,
-  master_bytes bytea NOT NULL CHECK (octet_length(master_bytes) BETWEEN 1 AND 32768),
-  detail_bytes bytea NOT NULL CHECK (octet_length(detail_bytes) BETWEEN 1 AND 32768),
   master_received timestamptz NOT NULL,
   detail_received timestamptz NOT NULL,
   master_sha256 text NOT NULL CHECK (master_sha256 ~ '^[a-f0-9]{64}$'),
@@ -59,11 +60,13 @@ RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
   WHERE c.slot AND c.race_date = p_day AND c.course_code = p_course;
 $$;
 
--- Write once; no overwrite or automatic retry. Raw bytes and normalized fields
--- enter the same transaction. Only an independently validated two-CSV candidate
--- from the fixed decoder/gate is permitted; SQL verifies hashes and shape, not CSV decoding.
+-- Write once; no overwrite or automatic retry. The approved isolated writer must
+-- re-read both preserved originals and use prepareBrdbStorageInput before this call.
+-- The DB checks hash syntax, version agreement, scope and normalized shape; because
+-- no original bytes enter the DB, the DB cannot independently recalculate their hashes.
+-- Only a verified dedicated writer is permitted; these checks do not prove acquisition.
 CREATE FUNCTION bs_u1a_pilot.write_program(
-  p_day date, p_course integer, p_master bytea, p_detail bytea,
+  p_day date, p_course integer,
   p_master_at timestamptz, p_detail_at timestamptz, p_candidate jsonb
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog SET lock_timeout = '2s' AS $$
@@ -85,22 +88,24 @@ BEGIN
     OR NOT (p_master_at BETWEEN scope.intake_from AND now_at)
     OR NOT (p_detail_at BETWEEN scope.intake_from AND now_at)
   THEN RAISE EXCEPTION 'HOLD_PILOT_SCOPE'; END IF;
-  IF p_master IS NULL OR p_detail IS NULL
-    OR octet_length(p_master) NOT BETWEEN 1 AND 32768
-    OR octet_length(p_detail) NOT BETWEEN 1 AND 32768
-  THEN RAISE EXCEPTION 'HOLD_PILOT_BYTES'; END IF;
-  m := encode(sha256(p_master), 'hex');
-  d := encode(sha256(p_detail), 'hex');
-  ver := 'brdb-v1:' || m || ':' || d;
   IF jsonb_typeof(p_candidate) IS DISTINCT FROM 'object'
-    OR p_candidate->>'status' IS DISTINCT FROM 'CANDIDATE_ONLY'
+  THEN RAISE EXCEPTION 'HOLD_PILOT_CANDIDATE'; END IF;
+  IF (p_candidate - ARRAY['status','race_date','course_code','race_no','closingTime','entries',
+                           'masterSha256','detailSha256','rawSha256','dataVersion']) <> '{}'::jsonb
+    OR jsonb_typeof(p_candidate->'masterSha256') IS DISTINCT FROM 'string'
+    OR jsonb_typeof(p_candidate->'detailSha256') IS DISTINCT FROM 'string'
+    OR p_candidate->>'masterSha256' !~ '^[a-f0-9]{64}$'
+    OR p_candidate->>'detailSha256' !~ '^[a-f0-9]{64}$'
+  THEN RAISE EXCEPTION 'HOLD_PILOT_HASH_INPUT'; END IF;
+  m := p_candidate->>'masterSha256';
+  d := p_candidate->>'detailSha256';
+  ver := 'brdb-v1:' || m || ':' || d;
+  IF p_candidate->>'status' IS DISTINCT FROM 'CANDIDATE_ONLY'
     OR p_candidate->'race_date' IS DISTINCT FROM to_jsonb(p_day)
     OR p_candidate->'course_code' IS DISTINCT FROM to_jsonb(p_course)
     OR p_candidate->'race_no' IS DISTINCT FROM '1'::jsonb
-    OR p_candidate->>'masterSha256' IS DISTINCT FROM m
-    OR p_candidate->>'detailSha256' IS DISTINCT FROM d
-    OR p_candidate->>'rawSha256' IS DISTINCT FROM d
-    OR p_candidate->>'dataVersion' IS DISTINCT FROM ver
+    OR p_candidate->'rawSha256' IS DISTINCT FROM to_jsonb(d)
+    OR p_candidate->'dataVersion' IS DISTINCT FROM to_jsonb(ver)
     OR NOT (p_candidate ? 'closingTime')
     OR (p_candidate->'closingTime' <> 'null'::jsonb
         AND (jsonb_typeof(p_candidate->'closingTime') <> 'string'
@@ -130,9 +135,30 @@ BEGIN
   THEN RAISE EXCEPTION 'HOLD_PILOT_ALREADY_SAVED'; END IF;
   normalized := jsonb_build_object('closingTime', p_candidate->'closingTime',
                                    'entries', p_candidate->'entries');
-  INSERT INTO bs_u1a_pilot.capture(slot, race_date, course_code, master_bytes, detail_bytes,
+  INSERT INTO bs_u1a_pilot.capture(slot, race_date, course_code,
     master_received, detail_received, master_sha256, detail_sha256, data_version, program)
-  VALUES (true, p_day, p_course, p_master, p_detail, p_master_at, p_detail_at, m, d, ver, normalized);
+  VALUES (true, p_day, p_course, p_master_at, p_detail_at, m, d, ver, normalized);
+  RETURN bs_u1a_pilot.read_program(p_day, p_course);
+END;
+$$;
+
+-- Owner-read boundary candidate, kept unexposed. Reuses the existing data-admin
+-- JWT convention and additionally binds the exact target to a single approved Auth UID.
+-- Only a Supabase-validated request JWT through a separately reviewed product gateway
+-- may be used in the future; a cookie or a caller-supplied UID is not equivalent.
+-- No EXECUTE is granted to authenticated, reader, or writer in this draft.
+CREATE FUNCTION bs_u1a_pilot.read_owner_program(p_day date, p_course integer)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+  IF auth.uid() IS NULL
+    OR (auth.jwt()->'app_metadata'->'boatstrikers_data_admin') IS DISTINCT FROM 'true'::jsonb
+  THEN RAISE EXCEPTION 'owner access required' USING ERRCODE = '42501'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM bs_u1a_pilot.target t
+    WHERE t.slot AND t.race_date = p_day AND t.course_code = p_course
+      AND t.owner_uid = auth.uid()
+  )
+  THEN RAISE EXCEPTION 'owner access required' USING ERRCODE = '42501'; END IF;
   RETURN bs_u1a_pilot.read_program(p_day, p_course);
 END;
 $$;
@@ -178,13 +204,13 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA bs_u1a_pilot FROM PUBLIC, anon, authentica
   bs_u1a_pilot_writer, bs_u1a_pilot_reader;
 -- Writer can verify its own committed receipt. No writer membership is set here.
 GRANT USAGE ON SCHEMA bs_u1a_pilot TO bs_u1a_pilot_writer;
-GRANT EXECUTE ON FUNCTION bs_u1a_pilot.write_program(date,integer,bytea,bytea,timestamptz,timestamptz,jsonb)
+GRANT EXECUTE ON FUNCTION bs_u1a_pilot.write_program(date,integer,timestamptz,timestamptz,jsonb)
   TO bs_u1a_pilot_writer;
 GRANT EXECUTE ON FUNCTION bs_u1a_pilot.read_program(date,integer)
   TO bs_u1a_pilot_writer;
--- Product read remains HOLD (review option b). The reserved NOLOGIN reader has
--- no schema USAGE or function EXECUTE grant, and receives no membership.
--- Do not connect it until a separately reviewed owner-identity boundary is verified.
+-- Product read remains HOLD. The owner-check function is unexposed and ungranted.
+-- The reserved NOLOGIN reader has no schema USAGE or function EXECUTE grant and
+-- receives no membership. No public RPC, gateway, or verified owner UID is provisioned.
 COMMIT;
 
 -- REVIEW-ONLY cleanup procedure, not part of installation:
@@ -195,7 +221,8 @@ COMMIT;
 --    provisioned application connections/memberships before considering teardown.
 -- 4. Confirm no unrelated dependencies or memberships. Only separately approved,
 --    exact pilot objects may be removed, without CASCADE or DROP OWNED:
---    DROP FUNCTION bs_u1a_pilot.write_program(date,integer,bytea,bytea,timestamptz,timestamptz,jsonb);
+--    DROP FUNCTION bs_u1a_pilot.write_program(date,integer,timestamptz,timestamptz,jsonb);
+--    DROP FUNCTION bs_u1a_pilot.read_owner_program(date,integer);
 --    DROP FUNCTION bs_u1a_pilot.read_program(date,integer);
 --    DROP FUNCTION bs_u1a_pilot.delete_program(date,integer,text);
 --    DROP TABLE bs_u1a_pilot.capture;
@@ -205,8 +232,11 @@ COMMIT;
 --    DROP ROLE bs_u1a_pilot_reader;
 --    Administrative teardown is a separate approved transaction. Any unexpected dependency
 --    is a stop, not a reason to broaden the removal.
--- 5. Logical deletion does not prove erasure from backups, WAL, logs, or caches.
---    Backup retention and all other copies remain explicit pre-execution decisions.
+-- 5. After confirmed DB deletion, separately remove both original files from the
+--    approved isolated evidence area and independently verify their absence. Do not
+--    copy them into logs, PRs, caches, reports, or DB calls. Logical deletion does not
+--    prove erasure of normalized data from backups, WAL, logs, or caches; establish
+--    retention and deletion for all authorized copies before execution.
 -- No membership, owner authentication, target insertion, actual deletion or teardown is
 -- authorized by this file. Verify the definer owner, direct/inherited privileges,
 -- RLS, login separation, statement deadlines, and owner authentication with synthetic tests

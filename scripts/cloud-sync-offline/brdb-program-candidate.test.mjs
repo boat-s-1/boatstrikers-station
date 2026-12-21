@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { prepareBrdbProgramCandidate, verifyReadback } from "./brdb-program-candidate.mjs";
+import { prepareBrdbProgramCandidate, prepareBrdbStorageInput, verifyReadback } from "./brdb-program-candidate.mjs";
 
 // Entirely invented records. No real provider data, rider identities, or I/O.
 const target = {race_date: "2099-01-11", course_code: 7, race_no: 1};
@@ -101,4 +101,27 @@ test("reject unprepared candidates and malformed or out-of-order receipt timesta
   for (const t of ["invalid", "2099-02-30T04:00:00Z", "2099-01-10T03:00:00Z", null]) {
     assert.throws(() => verifyReadback(p, {...receipt(p), savedAt: t}), /HOLD_READBACK_MISMATCH/);
   }
+});
+
+test("storage input revalidates both preserved originals and emits only normalized JSON and hashes", () => {
+  const candidate = prepare();
+  const input = prepareBrdbStorageInput({target, masterBytes: master(), detailBytes: detail(), candidate});
+  assert.deepEqual(input, candidate);
+  assert.notEqual(input, candidate);
+  assert.notEqual(input.entries, candidate.entries);
+  assert.deepEqual(Object.keys(input).sort(), [
+    "status", "race_date", "course_code", "race_no", "closingTime", "entries",
+    "masterSha256", "detailSha256", "rawSha256", "dataVersion",
+  ].sort());
+  assert.deepEqual(JSON.parse(JSON.stringify(input)), input);
+  assert.deepEqual(verifyReadback(input, receipt(input)), {status: "PASS_READBACK_ONLY"});
+});
+
+test("storage input rejects either original changing, a missing original, or an extra raw field", () => {
+  const candidate = prepare();
+  const input = {target, masterBytes: master(), detailBytes: detail(), candidate};
+  assert.throws(() => prepareBrdbStorageInput({...input, masterBytes: master("20990101,20990111,07,1,1200,2")}), /HOLD_PRESERVED_RAW_MISMATCH/);
+  assert.throws(() => prepareBrdbStorageInput({...input, detailBytes: Buffer.from(detail().toString().replace(/\r\n/g,"\n"))}), /HOLD_PRESERVED_RAW_MISMATCH/);
+  assert.throws(() => prepareBrdbStorageInput({...input, detailBytes: null}), /HOLD_CSV_SIZE/);
+  assert.throws(() => prepareBrdbStorageInput({...input, candidate: {...candidate, master_bytes: master()}}), /HOLD_PRESERVED_RAW_MISMATCH/);
 });

@@ -80,6 +80,19 @@ export function prepareBrdbProgramCandidate({ target, masterBytes, detailBytes }
   };
 }
 
+/** Re-read the two independently preserved original CSVs in an approved isolated
+ * runtime before storage. Return a freshly validated, JSON-only candidate; never
+ * send either raw byte buffer to the DB, logs, PR, or display. This function does
+ * not prove that the caller's storage location is isolated or durable.
+ */
+export function prepareBrdbStorageInput({target, masterBytes, detailBytes, candidate}) {
+  const revalidated = prepareBrdbProgramCandidate({target, masterBytes, detailBytes});
+  if (!isDeepStrictEqual(candidate, revalidated)) {
+    throw new Error("HOLD_PRESERVED_RAW_MISMATCH");
+  }
+  return revalidated;
+}
+
 function receiptTime(value) {
   if (typeof value !== "string" ||
       !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value) ||
