@@ -1,6 +1,7 @@
 // Offline candidate only. No acquisition, persistence, authentication, or display.
 // A caller must independently establish the approved target and isolated receipt.
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { decodeBrdbCsv } from "./brdb-csv-decoder.mjs";
 import { inspectSixBoatEntries } from "./six-boat-gate.mjs";
 
@@ -73,7 +74,54 @@ export function prepareBrdbProgramCandidate({ target, masterBytes, detailBytes }
       boat: r.boat_no, registration: r.racer_registration_no, name: null, exhibition: null,
     })),
     masterSha256, detailSha256,
+    // Legacy single-raw hash refers to RACEDTL only. Compare BOTH hashes and dataVersion.
     rawSha256: detailSha256,
     dataVersion: "brdb-v1:" + masterSha256 + ":" + detailSha256,
   };
+}
+
+function receiptTime(value) {
+  if (typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value) ||
+      !calendarDate(value.slice(0, 10))) return NaN;
+  return Date.parse(value);
+}
+
+/** Compare a prepared candidate with a separately read, committed receipt.
+ * No I/O. PASS does not establish commit, actual receipt times, source, or authorization.
+ */
+export function verifyReadback(candidate, readback) {
+  const fail = () => { throw new Error("HOLD_READBACK_MISMATCH"); };
+  if (candidate?.status !== "CANDIDATE_ONLY" || !calendarDate(candidate.race_date) ||
+      !Number.isInteger(candidate.course_code) || candidate.course_code < 1 ||
+      candidate.course_code > 24 || candidate.race_no !== 1 ||
+      typeof candidate.masterSha256 !== "string" || !/^[a-f0-9]{64}$/.test(candidate.masterSha256) ||
+      typeof candidate.detailSha256 !== "string" || !/^[a-f0-9]{64}$/.test(candidate.detailSha256) ||
+      candidate.rawSha256 !== candidate.detailSha256 ||
+      candidate.dataVersion !== `brdb-v1:${candidate.masterSha256}:${candidate.detailSha256}` ||
+      (candidate.closingTime !== null && (typeof candidate.closingTime !== "string" ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(candidate.closingTime))) ||
+      !Array.isArray(candidate.entries) || candidate.entries.length !== 6) fail();
+  const normalized = [];
+  for (const [i, row] of candidate.entries.entries()) {
+    if (typeof row?.registration !== "string" || !/^\d{4}$/.test(row.registration) ||
+        row.registration === "0000") fail();
+    const expected = {boat: i + 1, registration: row.registration, name: null, exhibition: null};
+    if (!isDeepStrictEqual(row, expected)) fail();
+    normalized.push(expected);
+  }
+  if (new Set(normalized.map(row => row.registration)).size !== 6) fail();
+  const times = [readback?.masterReceivedAt, readback?.detailReceivedAt, readback?.savedAt].map(receiptTime);
+  if (!times.every(Number.isFinite) || times[2] < times[0] || times[2] < times[1]) fail();
+  const expected = {
+    race_date: candidate.race_date, course_code: candidate.course_code, race_no: 1,
+    source: "BRDB-API_DECLARED", dataVersion: candidate.dataVersion,
+    masterSha256: candidate.masterSha256, detailSha256: candidate.detailSha256,
+    rawSha256: candidate.detailSha256,
+    masterReceivedAt: readback.masterReceivedAt, detailReceivedAt: readback.detailReceivedAt,
+    savedAt: readback.savedAt,
+    program: {closingTime: candidate.closingTime, entries: normalized},
+  };
+  if (!isDeepStrictEqual(readback, expected)) fail();
+  return {status: "PASS_READBACK_ONLY"};
 }

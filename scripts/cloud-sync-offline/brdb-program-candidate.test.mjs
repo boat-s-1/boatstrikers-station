@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { prepareBrdbProgramCandidate } from "./brdb-program-candidate.mjs";
+import { prepareBrdbProgramCandidate, verifyReadback } from "./brdb-program-candidate.mjs";
 
 // Entirely invented records. No real provider data, rider identities, or I/O.
 const target = {race_date: "2099-01-11", course_code: 7, race_no: 1};
@@ -58,4 +58,47 @@ test("reject malformed CSV, invalid encoding, bad closing time and oversized buf
   assert.throws(() => prepare(Buffer.from([0x82])),/HOLD_CSV_ENCODING/);
   assert.throws(() => prepare(master("20990101,20990111,07,1,2560,1")),/HOLD_CLOSING_TIME/);
   assert.throws(() => prepare(Buffer.alloc(32769)),/HOLD_CSV_SIZE/);
+});
+
+const receipt = p => ({
+  race_date: p.race_date, course_code: p.course_code, race_no: 1,
+  source: "BRDB-API_DECLARED", dataVersion: p.dataVersion,
+  masterSha256: p.masterSha256, detailSha256: p.detailSha256, rawSha256: p.rawSha256,
+  masterReceivedAt: "2099-01-10T03:00:00.123456+00:00",
+  detailReceivedAt: "2099-01-10T03:00:01Z", savedAt: "2099-01-10T03:00:02Z",
+  program: {closingTime: p.closingTime, entries: structuredClone(p.entries)},
+});
+test("readback compares every candidate field, including honest missing closing time", () => {
+  for (const p of [prepare(), prepare(master("20990101,20990111,7,1,,1"))]) {
+    assert.deepEqual(verifyReadback(p, receipt(p)), {status: "PASS_READBACK_ONLY"});
+  }
+});
+test("reject mismatched target, either hash, data version, any normalized value, or raw exposure", () => {
+  const p = prepare();
+  for (const mutate of [
+    r => { r.race_date = "2099-01-12"; }, r => { r.course_code = 8; }, r => { r.race_no = 2; },
+    r => { r.source = "UNVERIFIED"; }, r => { r.masterSha256 = "0".repeat(64); },
+    r => { r.detailSha256 = "0".repeat(64); }, r => { r.rawSha256 = "0".repeat(64); },
+    r => { r.dataVersion = "other"; }, r => { r.program.closingTime = null; },
+    r => { r.program.entries.reverse(); }, r => { r.program.entries.pop(); },
+    r => { r.program.entries[0].registration = "9999"; },
+    r => { r.program.entries[0].name = "synthetic"; }, r => { delete r.program.entries[0].exhibition; },
+    r => { r.master_bytes = "unexpected"; }, r => { r.program.entries[0].extra = 1; },
+  ]) {
+    const r = receipt(p); mutate(r);
+    assert.throws(() => verifyReadback(p, r), /HOLD_READBACK_MISMATCH/);
+  }
+  const newer = prepare(master("20990101,20990111,07,1,1200,2"));
+  assert.throws(() => verifyReadback(newer, receipt(p)), /HOLD_READBACK_MISMATCH/);
+  assert.throws(() => verifyReadback(p, null), /HOLD_READBACK_MISMATCH/);
+});
+test("reject unprepared candidates and malformed or out-of-order receipt timestamps", () => {
+  const p = prepare();
+  for (const q of [{...p, status: "UNPREPARED"}, {...p, dataVersion: "bad"},
+    {...p, entries: p.entries.map((e, i) => i === 1 ? {...e, registration: p.entries[0].registration} : e)}]) {
+    assert.throws(() => verifyReadback(q, receipt(q)), /HOLD_READBACK_MISMATCH/);
+  }
+  for (const t of ["invalid", "2099-02-30T04:00:00Z", "2099-01-10T03:00:00Z", null]) {
+    assert.throws(() => verifyReadback(p, {...receipt(p), savedAt: t}), /HOLD_READBACK_MISMATCH/);
+  }
 });

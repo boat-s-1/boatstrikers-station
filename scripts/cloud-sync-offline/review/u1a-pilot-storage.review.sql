@@ -2,6 +2,8 @@
 -- Do not execute against any database without separate approval and isolated SQL tests.
 -- Existing bs_gamagori tables/functions/roles, production, and Auth remain unchanged.
 -- No login, secret, target date, public RPC, or deployment is provisioned here.
+-- Raw-byte persistence is still a review alternative; installation is blocked until
+-- the owner decides the retention policy and backup retention is confirmed.
 BEGIN;
 CREATE SCHEMA bs_u1a_pilot;
 REVOKE ALL ON SCHEMA bs_u1a_pilot FROM PUBLIC, anon, authenticated, service_role;
@@ -39,13 +41,15 @@ REVOKE ALL ON ALL TABLES IN SCHEMA bs_u1a_pilot FROM PUBLIC, anon, authenticated
   bs_u1a_pilot_writer, bs_u1a_pilot_reader;
 
 -- The readback contains no raw CSV, credentials, or transport details.
--- The caller must independently match every normalized field and both raw hashes
--- with the validated candidate from brdb-program-candidate.mjs.
+-- The caller must use verifyReadback(candidate, receipt) after a separate committed read.
+-- rawSha256 refers to RACEDTL only; masterSha256, detailSha256 and dataVersion are all required.
+-- Received timestamps are caller observations, not provider-certified freshness.
+-- The source label is declared provenance, not proof of actual API acquisition.
 CREATE FUNCTION bs_u1a_pilot.read_program(p_day date, p_course integer)
 RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
   SELECT jsonb_build_object(
     'race_date', c.race_date, 'course_code', c.course_code, 'race_no', 1,
-    'source', 'BRDB-API', 'dataVersion', c.data_version,
+    'source', 'BRDB-API_DECLARED', 'dataVersion', c.data_version,
     'masterSha256', c.master_sha256, 'detailSha256', c.detail_sha256,
     'rawSha256', c.detail_sha256, 'masterReceivedAt', c.master_received,
     'detailReceivedAt', c.detail_received, 'savedAt', c.saved_at,
@@ -66,7 +70,7 @@ SET search_path = pg_catalog SET lock_timeout = '2s' AS $$
 DECLARE
   scope bs_u1a_pilot.target%ROWTYPE;
   m text; d text; ver text;
-  entry jsonb; boat integer := 0;
+  entry jsonb; boat integer;
   seen text[] := ARRAY[]::text[];
   normalized jsonb;
   now_at timestamptz;
@@ -105,8 +109,11 @@ BEGIN
   THEN RAISE EXCEPTION 'HOLD_PILOT_CANDIDATE'; END IF;
   IF jsonb_array_length(p_candidate->'entries') <> 6
   THEN RAISE EXCEPTION 'HOLD_PILOT_ROW_COUNT'; END IF;
-  FOR entry IN SELECT value FROM jsonb_array_elements(p_candidate->'entries') LOOP
-    boat := boat + 1;
+  FOR entry, boat IN
+    SELECT e.value, e.n::integer
+    FROM jsonb_array_elements(p_candidate->'entries') WITH ORDINALITY AS e(value, n)
+    ORDER BY e.n
+  LOOP
     IF jsonb_typeof(entry) IS DISTINCT FROM 'object'
       OR entry->'boat' IS DISTINCT FROM to_jsonb(boat)
       OR jsonb_typeof(entry->'registration') IS DISTINCT FROM 'string'
@@ -130,17 +137,77 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA bs_u1a_pilot FROM PUBLIC, anon, authenticated, service_role;
-GRANT USAGE ON SCHEMA bs_u1a_pilot TO bs_u1a_pilot_writer, bs_u1a_pilot_reader;
+-- Cleanup candidate only. No PUBLIC, authenticated, writer, or reader execution grant.
+-- Only the separately approved table/function owner (or authorized database administrator)
+-- may execute this SECURITY INVOKER operation after the owner's display confirmation.
+CREATE FUNCTION bs_u1a_pilot.delete_program(
+  p_day date, p_course integer, p_data_version text
+) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+SET search_path = pg_catalog SET lock_timeout = '2s' AS $$
+DECLARE
+  scope bs_u1a_pilot.target%ROWTYPE;
+  deleted_capture integer;
+  deleted_target integer;
+BEGIN
+  SELECT * INTO scope FROM bs_u1a_pilot.target WHERE slot FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'HOLD_PILOT_DELETE_SCOPE'; END IF;
+  IF p_day IS DISTINCT FROM scope.race_date
+    OR p_course IS DISTINCT FROM scope.course_code
+    OR p_data_version IS NULL
+    OR p_data_version !~ '^brdb-v1:[a-f0-9]{64}:[a-f0-9]{64}$'
+  THEN RAISE EXCEPTION 'HOLD_PILOT_DELETE_SCOPE'; END IF;
+  DELETE FROM bs_u1a_pilot.capture
+    WHERE slot AND race_date = p_day AND course_code = p_course
+      AND data_version = p_data_version;
+  GET DIAGNOSTICS deleted_capture = ROW_COUNT;
+  IF deleted_capture <> 1 THEN RAISE EXCEPTION 'HOLD_PILOT_DELETE_VERSION'; END IF;
+  DELETE FROM bs_u1a_pilot.target
+    WHERE slot AND race_date = p_day AND course_code = p_course;
+  GET DIAGNOSTICS deleted_target = ROW_COUNT;
+  IF deleted_target <> 1
+    OR EXISTS (SELECT 1 FROM bs_u1a_pilot.capture)
+    OR EXISTS (SELECT 1 FROM bs_u1a_pilot.target)
+  THEN RAISE EXCEPTION 'HOLD_PILOT_DELETE_INCOMPLETE'; END IF;
+  RETURN jsonb_build_object('deleted', true, 'race_date', p_day,
+    'course_code', p_course, 'race_no', 1, 'dataVersion', p_data_version,
+    'captureCount', 0, 'targetCount', 0);
+END;
+$$;
+
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA bs_u1a_pilot FROM PUBLIC, anon, authenticated, service_role,
+  bs_u1a_pilot_writer, bs_u1a_pilot_reader;
+-- Writer can verify its own committed receipt. No writer membership is set here.
+GRANT USAGE ON SCHEMA bs_u1a_pilot TO bs_u1a_pilot_writer;
 GRANT EXECUTE ON FUNCTION bs_u1a_pilot.write_program(date,integer,bytea,bytea,timestamptz,timestamptz,jsonb)
   TO bs_u1a_pilot_writer;
 GRANT EXECUTE ON FUNCTION bs_u1a_pilot.read_program(date,integer)
-  TO bs_u1a_pilot_writer, bs_u1a_pilot_reader;
+  TO bs_u1a_pilot_writer;
+-- Product read remains HOLD (review option b). The reserved NOLOGIN reader has
+-- no schema USAGE or function EXECUTE grant, and receives no membership.
+-- Do not connect it until a separately reviewed owner-identity boundary is verified.
 COMMIT;
--- No membership, owner authentication, target insertion, or deletion is authorized by this file.
--- No role can read raw bytes or write the tables via the grants above.
--- Before any installation, independently verify the definer owner, direct/inherited privileges,
--- RLS, login separation, statement deadlines, and owner authentication with synthetic tests.
--- A separately approved reader connection must enforce verified owner identity before every read.
--- After owner confirmation, an authorized administrator deletes the sole capture and target;
--- independent empty-state verification and any backup retention limitations remain required.
+
+-- REVIEW-ONLY cleanup procedure, not part of installation:
+-- 1. After owner confirmation, stop acquisition and reads; verify the exact target and version.
+-- 2. Authorized administrator executes delete_program once in a dedicated transaction.
+--    Commit only a successful empty-state receipt; any failure is HOLD, no automatic retry.
+-- 3. Independently confirm both tables empty after commit, and revoke any separately
+--    provisioned application connections/memberships before considering teardown.
+-- 4. Confirm no unrelated dependencies or memberships. Only separately approved,
+--    exact pilot objects may be removed, without CASCADE or DROP OWNED:
+--    DROP FUNCTION bs_u1a_pilot.write_program(date,integer,bytea,bytea,timestamptz,timestamptz,jsonb);
+--    DROP FUNCTION bs_u1a_pilot.read_program(date,integer);
+--    DROP FUNCTION bs_u1a_pilot.delete_program(date,integer,text);
+--    DROP TABLE bs_u1a_pilot.capture;
+--    DROP TABLE bs_u1a_pilot.target;
+--    DROP SCHEMA bs_u1a_pilot;
+--    DROP ROLE bs_u1a_pilot_writer;
+--    DROP ROLE bs_u1a_pilot_reader;
+--    Administrative teardown is a separate approved transaction. Any unexpected dependency
+--    is a stop, not a reason to broaden the removal.
+-- 5. Logical deletion does not prove erasure from backups, WAL, logs, or caches.
+--    Backup retention and all other copies remain explicit pre-execution decisions.
+-- No membership, owner authentication, target insertion, actual deletion or teardown is
+-- authorized by this file. Verify the definer owner, direct/inherited privileges,
+-- RLS, login separation, statement deadlines, and owner authentication with synthetic tests
+-- before any installation. SQL is not runtime-tested.
