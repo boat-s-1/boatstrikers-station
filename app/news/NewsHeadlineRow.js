@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { newsItemHref } from "../../lib/newsEditorial.mjs";
 import { NEWS_CHARACTERS, formatNewsShortDate, formatNewsTime, isNewNews, newsBucketLabel, newsDayKey, newsDayLabel } from "../../lib/newsTaxonomy";
 import NewsCharacterFace from "./NewsCharacterFace";
 import styles from "./newsTheme.module.css";
@@ -25,7 +26,7 @@ export default function NewsHeadlineRow({ item, now, timeMode = "time", showNew 
   // 判定理由（characterReason）は内部用。読者向けには担当名と担当分野だけを出す。
   const characterTitle = character ? `${character.name}担当（${character.role}）` : undefined;
   return (
-    <Link href={`/news/${item.id}`} className={`${styles.row} ${item.isKey ? styles.rowKey : ""}`}>
+    <Link href={newsItemHref(item)} className={`${styles.row} ${item.isKey ? styles.rowKey : ""}`}>
       <time dateTime={item.publishedAt || undefined} title="BoatStrikers NEWSへの掲載時刻"><small>掲載</small>{timeMode === "time" ? formatNewsTime(item.publishedAt) : formatNewsShortDate(item.publishedAt)}</time>
       <span className={styles.rowMain}>
         <strong>{item.headline}</strong>

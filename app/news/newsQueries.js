@@ -1,4 +1,6 @@
 import { unstable_cache } from "next/cache";
+import { loadPublicBlogIndex } from "../../lib/blog/publicServer";
+import { editorialNewsIndex, mergeNewsEntries, editorialSearchIds, newsEditorialEnabled } from "../../lib/newsEditorial.mjs";
 import { supabase } from "../bsc2/lib/supabaseClient";
 import { getHatsuneNews } from "../hatsune/newsData";
 import {
@@ -97,9 +99,10 @@ async function fetchNewsRowsByIds(ids) {
   return new Map((data || []).map((row) => [String(row.id), row]));
 }
 
-function pickItems(entries, rowsById) {
+function pickItems(entries, rowsById, editorialItems = new Map()) {
   return entries
     .map((entry) => {
+      if (entry.editorial) return editorialItems.get(entry.id) || null;
       const row = rowsById.get(String(entry.id));
       return row ? toNewsListItem(row, entry) : null;
     })
@@ -127,10 +130,23 @@ export const NEWS_SECTIONS = [
 // タブ件数・一覧・検索・ページ送りはすべて同じ index（同一記事を1件にまとめた後）から数えるため件数が一致する。
 export async function getNewsListing({ category = "all", character = "", event = "", q = "", page = 1, includeSections = false } = {}) {
   const now = Date.now();
-  const { entries, degraded } = await getNewsIndex();
+  const enabled = newsEditorialEnabled(process.env);
+  const [{ entries: legacy, degraded }, blog] = await Promise.all([
+    getNewsIndex(),
+    enabled ? loadPublicBlogIndex() : Promise.resolve(null),
+  ]);
+  const { items: editorialItems, entries: editorials } = blog?.availability === "ready"
+    ? editorialNewsIndex(blog, now) : { items: new Map(), entries: [] };
+  const entries = enabled ? mergeNewsEntries(legacy, editorials) : legacy;
   const search = String(q || "").trim() ? await searchNewsIds(q) : null;
+  if (search && enabled) for (const id of editorialSearchIds(editorials, parseNewsSearchTerms(q))) search.ids.add(id);
   const isMain = category === "all" && !character && !event && !search;
-  const listing = selectNewsListing(entries, { category, character, event, searchIds: search?.ids || null, page, now, highlightCount: isMain && page === 1 ? HIGHLIGHT_COUNT : 0 });
+  const listing = selectNewsListing(entries, {
+    category, character, event, searchIds: search?.ids || null, page, now,
+    highlightCount: isMain && (enabled || page === 1) ? HIGHLIGHT_COUNT : 0,
+    reserveFeatured: enabled ? isMain : true,
+    excludeKeyEntries: enabled,
+  });
 
   const sectionEntries = {};
   if (includeSections) {
@@ -143,10 +159,10 @@ export async function getNewsListing({ category = "all", character = "", event =
     ...listing.pageEntries.map((entry) => entry.id),
     ...Object.values(sectionEntries).flat().map((entry) => entry.id),
   ];
-  const rowsById = await fetchNewsRowsByIds(wantedIds);
+  const rowsById = await fetchNewsRowsByIds(wantedIds.filter(id => !editorialItems.has(id)));
 
   const sections = {};
-  for (const [key, list] of Object.entries(sectionEntries)) sections[key] = pickItems(list, rowsById);
+  for (const [key, list] of Object.entries(sectionEntries)) sections[key] = pickItems(list, rowsById, editorialItems);
 
   // 「直近24時間」の本数と担当キャラ別の本数（絞り込みに関係なく全公開記事が対象）。
   const recent = entries.filter((entry) => isWithinNewsHours(entry.publishedAt, 24, now));
@@ -158,9 +174,9 @@ export async function getNewsListing({ category = "all", character = "", event =
     page,
     totalPages: listing.totalPages,
     hasMore: listing.hasMore,
-    featured: showFeatured ? pickItems([listing.featured], rowsById)[0] || null : null,
-    keyItems: page === 1 ? pickItems(listing.keyEntries, rowsById) : [],
-    items: pickItems(listing.pageEntries, rowsById),
+    featured: showFeatured ? pickItems([listing.featured], rowsById, editorialItems)[0] || null : null,
+    keyItems: page === 1 ? pickItems(listing.keyEntries, rowsById, editorialItems) : [],
+    items: pickItems(listing.pageEntries, rowsById, editorialItems),
     lastDayKey: lastEntry ? newsDayKey(lastEntry.publishedAt) : "",
     sections,
     events: includeSections ? listNewsEvents(entries, { now }) : [],
@@ -170,6 +186,8 @@ export async function getNewsListing({ category = "all", character = "", event =
     recentByCharacter,
     updatedAt: entries[0]?.publishedAt || null,
     degraded,
+    editorialEnabled: enabled,
+    editorialUnavailable: enabled && blog?.availability !== "ready",
     searchFailed: !!search?.failed,
   };
 }

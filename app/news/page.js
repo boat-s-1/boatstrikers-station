@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { newsItemHref, newsEditorialEnabled } from "../../lib/newsEditorial.mjs";
 import { formatHatsuneNewsDate } from "../hatsune/newsData";
 import { NEWS_CHARACTERS, NEWS_TABS, formatNewsShortDate, formatNewsTime, newsCharacterNote, newsDayKey, normalizeNewsCharacter, normalizeNewsTab } from "../../lib/newsTaxonomy";
 import { getNewsListing, normalizeNewsEvent, parseNewsPage, NEWS_SECTIONS } from "./newsQueries";
@@ -32,7 +33,8 @@ function updatedLabel(value) {
 
 export default async function NewsTopPage({ searchParams }) {
   const params = await searchParams;
-  const category = normalizeNewsTab(params?.category);
+  const requestedCategory = normalizeNewsTab(params?.category);
+  const category = requestedCategory === "editorial" && !newsEditorialEnabled(process.env) ? "all" : requestedCategory;
   const character = normalizeNewsCharacter(params?.character);
   const event = normalizeNewsEvent(params?.event);
   const q = String(params?.q || "").slice(0, 200);
@@ -64,11 +66,11 @@ export default async function NewsTopPage({ searchParams }) {
           <input name="q" defaultValue={q} placeholder="選手名・場名・キーワード（スペースで複数語）" aria-label="検索キーワード" />
           <button type="submit">検索</button>
         </form>
-        <p className={theme.searchNote}>全公開記事の見出し・要約・本文・出典・場名から検索します。{searching && <> <Link href={newsListHref({ category, character })}>検索を解除</Link></>}</p>
+        <p className={theme.searchNote}>{listing.editorialEnabled ? "従来NEWSは見出し・本文など、編集部記事は見出し・概要・著者・分類を検索します。" : "全公開記事の見出し・要約・本文・出典・場名から検索します。"}{searching && <> <Link href={newsListHref({ category, character })}>検索を解除</Link></>}</p>
       </div>
 
       <nav className={theme.tabs} aria-label="ニュースのカテゴリー">
-        {NEWS_TABS.map((tab) => {
+        {NEWS_TABS.filter(tab => tab.key !== "editorial" || listing.editorialEnabled).map((tab) => {
           const href = tab.href || newsListHref({ category: tab.key, q });
           const on = !tab.href && category === tab.key && !character && !event;
           return <Link key={tab.key} href={href} className={on ? theme.tabOn : undefined} aria-current={on ? "page" : undefined}>{tab.label}{!tab.href && <small>{tabCounts[tab.key] ?? 0}</small>}</Link>;
@@ -93,7 +95,7 @@ export default async function NewsTopPage({ searchParams }) {
       {featured && (
         <section className={styles.top} aria-label="注目ニュース">
           <div className={styles.kicker}><span className={theme.goldMark}>TOP</span><NewsMarks item={featured} now={now} showNew={false} /><time dateTime={featured.publishedAt || undefined}>{formatHatsuneNewsDate(featured.publishedAt)}</time></div>
-          <Link href={`/news/${featured.id}`} className={styles.topLink}><h2>{featured.headline}</h2>{featured.summary && <p>{featured.summary}</p>}</Link>
+          <Link href={newsItemHref(featured)} className={styles.topLink}><h2>{featured.headline}</h2>{featured.summary && <p>{featured.summary}</p>}</Link>
           {featuredNote && (
             <Link href={newsListHref({ character: featured.character })} className={styles.guideLine}>
               <NewsCharacterFace character={featured.character} size={28} pose="point" />
@@ -108,7 +110,7 @@ export default async function NewsTopPage({ searchParams }) {
               <ul>
                 {listing.keyItems.map((item) => (
                   <li key={item.id}>
-                    <Link href={`/news/${item.id}`}>
+                    <Link href={newsItemHref(item)}>
                       <time dateTime={item.publishedAt || undefined}>{postedLabel(item.publishedAt, now)}</time>
                       <strong>{item.headline}</strong>
                     </Link>
@@ -143,6 +145,7 @@ export default async function NewsTopPage({ searchParams }) {
         <NewsLoadMore key={`${category}:${character}:${event}:${q}:${page}`} category={category} character={character} event={event} q={q} initialPage={page} totalPages={totalPages} lastDayKey={listing.lastDayKey} />
       </section>
 
+      {listing.editorialUnavailable && <div className={theme.empty}>編集部記事を取得できませんでした。従来NEWSは引き続き表示します。</div>}
       {listing.searchFailed && <div className={theme.empty}>検索に失敗しました。時間をおいて再度お試しください。</div>}
       {!listing.searchFailed && total === 0 && <div className={theme.empty}>該当するニュースはありません。</div>}
       {total > 0 && !featured && items.length === 0 && <div className={theme.empty}>このページに記事はありません。<Link href={newsListHref({ category, character, event, q })}>1ページ目へ</Link></div>}
