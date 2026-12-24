@@ -203,7 +203,7 @@ async function getLatestAiHits(limit = 5) {
   }
 }
 
-async function getLatestHomeNews() {
+export async function getLatestHomeNews() {
   try {
     const items = await getHatsuneNews({ limit: 3, category: "all" });
     return Array.isArray(items) ? items.slice(0, 3) : [];
@@ -290,10 +290,10 @@ function LatestNewsBlock({ items }) {
   );
 }
 
-export default async function HomeRaceInfo({ courses = [], raceDate = "" }) {
+export default async function HomeRaceInfo({ courses = [], raceDate = "", latestNews: passedLatestNews }) {
   const [hitItems, latestNews] = await Promise.all([
     getLatestAiHits(5),
-    getLatestHomeNews(),
+    passedLatestNews === undefined ? getLatestHomeNews() : Promise.resolve(passedLatestNews),
   ]);
   const hasCourses = Array.isArray(courses) && courses.length > 0;
 
@@ -405,3 +405,4 @@ export default async function HomeRaceInfo({ courses = [], raceDate = "" }) {
     </>
   );
 }
+

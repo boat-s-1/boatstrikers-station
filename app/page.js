@@ -5,7 +5,9 @@ import { getMonthlyPublicPredictionResults } from "../lib/publicPredictionResult
 import MemberSlider from "./MemberSlider";
 import LatestInfoSlider from "./LatestInfoSlider";
 import HomeBroadcastPanel from "./components/HomeBroadcastPanel";
-import HomeRaceInfo from "./components/HomeRaceInfo";
+import HomeRaceInfo, { getLatestHomeNews } from "./components/HomeRaceInfo";
+import HomePortal from "./components/HomePortal";
+import portalStyles from "./components/HomePortal.module.css";
 import { getPublicScheduleSupabase } from "../lib/scheduleSupabase";
 import { getCoursesByDate } from "../lib/boatstrikersPlatform";
 import { getPublishedNewspapers } from "../lib/newspapers";
@@ -156,12 +158,14 @@ export default async function Home() {
     cms,
     raceData,
     siteNewspapers,
+    latestNews,
   ] = await Promise.all([
     getHomeNoteData(),
     getMonthlyPublicPredictionResults(),
     getHomeCmsData(),
     getHomeRaceData(),
     getPublishedNewspapers({ limit: 3 }),
+    getLatestHomeNews(),
   ]);
 
   const { news: noteNews, latestInfo } = noteData;
@@ -181,40 +185,16 @@ export default async function Home() {
     : noteNews;
 
   return (
-    <main className="page">
-      <header className="header">
-        <div className="logo">BOAT<br /><span>STRIKERS</span></div>
-        <a className="memberMini" href="/members" aria-label="会員登録・LINE・Discord通知設定">会員・通知</a>
-      </header>
-
-      <section className="hero">
-        <Image
-          src="/hero.jpg"
-          alt="BoatStrikers"
-          width={1536}
-          height={864}
-          priority
-          className="heroImage"
-        />
-
-      </section>
-
-      <section className="homeMediaIntro" aria-labelledby="home-media-intro-title">
-        <span>BOAT RACE INFORMATION MEDIA</span>
-        <h1 id="home-media-intro-title">ボートレースを、もっと楽しく、もっと分かりやすく。</h1>
-        <p>
-          BoatStrikersは、全国24場の水面特徴、展示データ、選手情報、
-          女子戦ニュース、初心者向け講座などを発信するボートレース情報メディアです。
-          一果・初音・キイナの3人と一緒に、レースの見方やデータの活用方法を分かりやすく紹介します。
-        </p>
-      </section>
-
+    <main className={`page ${portalStyles.homePage}`}>
+      <HomePortal courses={raceData.courses} raceDate={raceData.raceDate} latestNews={latestNews} />
+      <div className={portalStyles.legacy}>
       <HomeBroadcastPanel tickerItems={cms.tickerItems} scheduleItems={cms.scheduleItems} />
 
       <HomeRaceInfo
         courses={raceData.courses}
         raceDate={raceData.raceDate}
         realtimeLimit={3}
+        latestNews={latestNews}
       />
 
       <section className="homeMediaGuide" aria-labelledby="home-media-guide-title">
@@ -593,6 +573,8 @@ export default async function Home() {
   </div>
 </footer>
 
+      </div>
 </main>
   );
 }
+
