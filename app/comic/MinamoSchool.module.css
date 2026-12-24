@@ -146,3 +146,34 @@
   .spinOff h3{font-size:16px}
   .spinOff p{font-size:12px}
 }
+
+/* Approved manga catalog. No empty section when the catalog is empty. */
+.mangaList{display:grid;gap:15px}
+.mangaEntry{border:2px solid #163b6e;border-radius:15px;background:white;overflow:hidden;box-shadow:3px 4px 0 #eaca5e}
+.mangaSummary{display:grid;grid-template-columns:minmax(170px,360px) minmax(0,1fr);gap:24px;cursor:pointer;list-style:none;align-items:center;padding:16px;min-height:130px}
+.mangaSummary::-webkit-details-marker{display:none}
+.mangaSummary:focus-visible,.mangaTranscript summary:focus-visible{outline:3px solid #168cc6;outline-offset:-4px}
+.mangaThumb{aspect-ratio:5/2;overflow:hidden;background:#f4e9c7;border-radius:8px;border:1px solid #c8d7e3}
+.mangaThumb img{width:100%;height:100%;display:block;object-fit:cover;object-position:top}
+.mangaInfo{min-width:0}
+.mangaSeries{display:inline-block;font-family:var(--title-font);font-size:13px;font-weight:900;color:#923e67;background:#ffe0eb;padding:4px 9px;border-radius:6px}
+.mangaInfo h3{font-family:var(--title-font);font-size:clamp(19px,2.4vw,30px);font-weight:950;margin:8px 0;line-height:1.3}
+.mangaInfo p{font-size:14px;line-height:1.7;color:#344e6b}
+.mangaInfo time{display:block;font-size:12px;color:#526a80;margin:8px 0}
+.mangaRead{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 16px;color:#fff;background:#e84673;border:2px solid #163b6e;border-radius:999px;font-family:var(--title-font);font-size:14px;font-weight:950;box-shadow:2px 2px #163b6e}
+.mangaCloseLabel,.mangaDetails[open] .mangaOpenLabel{display:none}
+.mangaDetails[open] .mangaCloseLabel{display:inline}
+.mangaReader{background:#fffcf3;border-top:2px dashed #bcdae2;padding:14px}
+.mangaArtwork{display:block;width:100%;max-width:650px;height:auto;margin:0 auto;border-radius:4px}
+.mangaTranscript{max-width:650px;margin:12px auto 0;color:#344e6b;font-size:13px;line-height:1.65;background:#fff;border:1px solid #d9e4e8;border-radius:8px;padding:6px 12px}
+.mangaTranscript summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:850}
+.mangaTranscript ol{padding-left:1.5em}
+@media(max-width:740px){
+ .mangaSummary{grid-template-columns:1fr;gap:10px;padding:10px}
+ .mangaThumb{aspect-ratio:5/2}
+ .mangaInfo h3{font-size:17px;margin:6px 0}
+ .mangaInfo p{font-size:12px;line-height:1.5}
+ .mangaRead{font-size:12px;padding:4px 10px}
+ .mangaSeries{font-size:11px;padding:3px 6px}
+ .mangaReader{padding:6px}
+}

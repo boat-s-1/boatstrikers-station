@@ -1,5 +1,7 @@
 import Parser from "rss-parser";
 import CharacterGallery from "./CharacterGallery";
+import MinamoMangaShelf from "./MinamoMangaShelf";
+import { selectPublishedManga } from "./mangaCatalog.mjs";
 import Image from "next/image";
 import styles from "./MinamoSchool.module.css";
 
@@ -78,13 +80,15 @@ const cast = [
 
 export default async function ComicPage() {
   const episodes = await getLatestEpisodes();
+  const manga = selectPublishedManga();
+  const worksAnchor = manga.length ? "#manga" : "#latest";
   const playlistUrl = `https://www.youtube.com/playlist?list=${PLAYLIST_ID}`;
 
   return (
     <main className={styles.page} data-bs-minamo-design="v0.6-production">
       <nav className={styles.schoolNav} aria-label="学園内メニュー">
         <a href="#top">学園TOP</a>
-        <a href="#latest">作品・動画</a>
+        <a href={worksAnchor}>作品・動画</a>
         <a href="#story">ストーリー</a>
         <a href="#characters">キャラクター</a>
       </nav>
@@ -99,7 +103,7 @@ export default async function ComicPage() {
             </h1>
             <p className={styles.heroLead}>まじめに研究？<br/><em>ふなけん研究部、今日も大騒ぎ！</em></p>
             <div className={styles.heroActions}>
-              <a className={styles.primary} href="#latest">作品・動画を見る　›</a>
+              <a className={styles.primary} href={worksAnchor}>作品・動画を見る　›</a>
               <a className={styles.secondary} href="#characters">キャラクター紹介</a>
             </div>
           </div>
@@ -111,6 +115,7 @@ export default async function ComicPage() {
         </div>
       </section>
       <div className={styles.content}>
+        <MinamoMangaShelf entries={manga} />
         <section className={styles.section} id="latest">
           <div className={styles.sectionHead}><h2>作品・ショート動画</h2></div>
           {episodes.length > 0 ? (
