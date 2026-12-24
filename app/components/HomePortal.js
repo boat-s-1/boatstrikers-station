@@ -117,9 +117,12 @@ export default function HomePortal({ courses = [], raceDate = "", latestNews = [
             <div className={styles.schoolTitle}><span>私立</span><strong>みなも<b>学園</b></strong><small>〜ふなけん研究部〜</small></div>
             <Image width={700} height={467} sizes="(max-width: 600px) 48vw, 520px" src={asset + "member-cast.webp"} alt="一果・キイナ・初音" className={styles.schoolCast} />
           </a>
-          <a className={styles.radioFeature} href="/radio">
-            <Image fill sizes="(max-width: 600px) 48vw, 520px" src={asset + "radio.webp"} alt="ボート・ナイト・ニッポン 番組イメージ" className={styles.featureBg} />
-            <span className={styles.radioLabel}>番組紹介（放送状況ではありません） ›</span>
+          <a className={styles.senseiFeature} href="/ichika-sensei" aria-label="教えて！一果センセー">
+            <Image fill sizes="(max-width: 600px) 48vw, 520px" src={asset + "ichika-sensei-media.webp"} alt="教えて！一果センセー" className={styles.featureBg} />
+          </a>
+          <a className={styles.radioFeature} href="/radio" aria-label="ボート・ナイト・ニッポン 番組紹介">
+            <Image fill sizes="(max-width: 1080px) 96vw, 1056px" src={asset + "radio-wide-media.webp"} alt="ボート・ナイト・ニッポン" className={styles.featureBg} />
+            <span className={styles.radioLabel}>番組紹介 ›</span>
           </a>
         </div>
       </section>
