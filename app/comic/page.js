@@ -1,6 +1,7 @@
 import Parser from "rss-parser";
 import CharacterGallery from "./CharacterGallery";
-import styles from "./comic.module.css";
+import Image from "next/image";
+import styles from "./MinamoSchool.module.css";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -69,112 +70,113 @@ export const metadata = {
     "一果、初音、キイナの3人がボートレースにまつわる学園生活を繰り広げる、BoatStrikersのオリジナル漫画です。",
 };
 
+const cast = [
+  { id: "ichika", name: "一果", color: "#24806a", speech: "まず、観察を！", dialogue: "タイトルはいいけど、観察した内容は書いたの？" },
+  { id: "kiina", name: "キイナ", color: "#9a680c", speech: "表紙キラキラ！", dialogue: "研究ノートのタイトル、キラキラにしちゃった！" },
+  { id: "hatsune", name: "初音", color: "#8052b1", speech: "おやつ記録したよ", dialogue: "私は最初のページに、今日のおやつの記録を書いたよ。" },
+];
+
 export default async function ComicPage() {
   const episodes = await getLatestEpisodes();
   const playlistUrl = `https://www.youtube.com/playlist?list=${PLAYLIST_ID}`;
 
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <a href="/" className={styles.logo} aria-label="BoatStrikers ホーム">
-          BOAT<br /><span>STRIKERS</span>
-        </a>
-        <nav className={styles.topNav} aria-label="コミックページ内メニュー">
-          <a href="#top">TOP</a>
-          <a href="#latest">最新話</a>
-          <a href="#characters">登場人物</a>
-        </nav>
-      </header>
-
-      <section className={styles.hero} id="top">
-        <img
-          src="/comic/minamo-main.jpeg"
-          alt="私立みなも学園 ふなけん研究部 メインビジュアル"
-          className={styles.heroImage}
-        />
-      </section>
-
-      <nav className={styles.sectionNav} aria-label="コンテンツメニュー">
-        <a href="#top"><span>01</span>TOP</a>
-        <a href="#latest"><span>02</span>最新話</a>
-        <a href="#characters"><span>03</span>登場人物</a>
+    <main className={styles.page} data-bs-minamo-design="v0.6-production">
+      <nav className={styles.schoolNav} aria-label="学園内メニュー">
+        <a href="#top">学園TOP</a>
+        <a href="#latest">作品・動画</a>
+        <a href="#story">ストーリー</a>
+        <a href="#characters">キャラクター</a>
       </nav>
-
-      <section className={styles.introSection}>
-        <p className={styles.sectionKicker}>BOAT RACE SCHOOL COMEDY</p>
-        <h1>私立みなも学園<br /><span>〜ふなけん研究部〜</span></h1>
-        <p>
-          一果・キイナ・初音の3人が、学校の日常をボートレースに例えて大騒ぎ。
-          部室や教室で巻き起こる、ゆるくて楽しいショートコメディです。
-        </p>
-      </section>
-
-      <section className={styles.latestSection} id="latest">
-        <div className={styles.sectionHeading}>
-          <div>
-            <span className={styles.sectionKicker}>NEW EPISODES</span>
-            <h2>最新話はコチラ</h2>
+      <section className={styles.hero} id="top" aria-label="私立みなも学園">
+        <Image src="/home/portal-v17/school-bg.webp" fill priority sizes="100vw" alt="" className={styles.campus} />
+        <div className={styles.heroInner}>
+          <div className={styles.heroCopy}>
+            <h1 className={styles.title} aria-label="私立みなも学園 〜ふなけん研究部〜">
+              <span className={styles.privateSchool}>私 立</span>
+              <span className={styles.titleWords}>みなも<b>学園</b></span>
+              <span className={styles.subtitle}>〜ふなけん<span>研究部</span>〜</span>
+            </h1>
+            <p className={styles.heroLead}>まじめに研究？<br/><em>ふなけん研究部、今日も大騒ぎ！</em></p>
+            <div className={styles.heroActions}>
+              <a className={styles.primary} href="#latest">作品・動画を見る　›</a>
+              <a className={styles.secondary} href="#characters">キャラクター紹介</a>
+            </div>
           </div>
-          <span className={styles.swipeHint}>横にスライドできます →</span>
+          <div className={styles.heroCast}>
+            <div className={styles.bubbles}>{cast.map(c => <span key={c.id} style={{"--accent":c.color}}>{c.speech}</span>)}</div>
+            <Image src="/home/portal-v17/member-cast.webp" width={700} height={467} priority sizes="(max-width: 740px) 100vw, 62vw" alt="模型のボートを持つキイナと、ツッコミを入れる一果、ピースサインの初音" className={styles.keyart}/>
+            <div className={styles.names}>{cast.map(c => <span key={c.id} style={{"--accent":c.color}}>{c.name}</span>)}</div>
+          </div>
         </div>
-
-        {episodes.length > 0 ? (
-          <div className={styles.slider} aria-label="みなも学園 最新3話">
-            {episodes.map((episode, index) => (
-              <article className={styles.episodeCard} key={episode.id}>
-                <div className={styles.videoWrap}>
-                  <iframe
-                    src={`https://www.youtube.com/embed/${episode.id}?rel=0`}
-                    title={episode.title}
-                    loading="lazy"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                  />
-                  <span className={styles.episodeNumber}>NEW {index + 1}</span>
-                </div>
-                <div className={styles.cardBody}>
-                  <h3>{episode.title}</h3>
-                  {episode.publishedAt && (
-                    <time dateTime={episode.publishedAt}>{formatDate(episode.publishedAt)} 公開</time>
-                  )}
-                </div>
-              </article>
-            ))}
+      </section>
+      <div className={styles.content}>
+        <section className={styles.section} id="latest">
+          <div className={styles.sectionHead}><h2>作品・ショート動画</h2></div>
+          {episodes.length > 0 ? (
+            <div className={styles.episodeGrid} aria-label="みなも学園 最新3話">
+              {episodes.map((episode) => (
+                <article className={styles.episodeCard} key={episode.id}>
+                  <div className={styles.videoWrap}>
+                    <iframe src={`https://www.youtube.com/embed/${episode.id}?rel=0`} title={episode.title}
+                      loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+                  </div>
+                  <div className={styles.episodeCopy}>
+                    <h3>{episode.title}</h3>
+                    {episode.publishedAt && <time dateTime={episode.publishedAt}>{formatDate(episode.publishedAt)} 公開</time>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.fallbackPlayer}>
+              <div className={styles.videoWrap}>
+                <iframe src={`https://www.youtube.com/embed/videoseries?list=${PLAYLIST_ID}`} title="私立みなも学園 再生リスト"
+                  loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+              </div>
+              <p>最新話の一覧を取得できないため、再生リストをご案内しています。</p>
+            </div>
+          )}
+          <div className={styles.videoLinks}>
+            <a href={playlistUrl} target="_blank" rel="noopener noreferrer" className={styles.youtubeButton}>YouTubeで全話を見る　›</a>
+            <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer" className={styles.channelButton}>公式チャンネル</a>
           </div>
-        ) : (
-          <div className={styles.fallbackPlayer}>
-            <iframe
-              src={`https://www.youtube.com/embed/videoseries?list=${PLAYLIST_ID}`}
-              title="私立みなも学園 再生リスト"
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
-            <p>最新3話を取得できないため、再生リストを表示しています。</p>
+        </section>
+        <section className={styles.section} id="story">
+          <div className={styles.sectionHead}><h2>ストーリー</h2></div>
+          <div className={styles.story}>
+            <div className={styles.storyCopy}>
+              <h3>研究するはずが、今日も脱線！？</h3>
+              <p>一果、キイナ、初音の3人が所属する、ふなけん研究部。ボートレースを観察し、学び、研究するはずが、個性の違う3人の会話はいつも思わぬ方向へ。日常のドタバタと小さな発見を楽しめる、短編コメディです。</p>
+            </div>
+            <div className={styles.dialogue}>
+              {[cast[1],cast[0],cast[2]].map(c => <div className={styles.dialogueLine} key={c.id} style={{"--accent":c.color}}>
+                <Image src={`/comic/school-v06/${c.id}.webp`} alt="" width={76} height={76} className={styles.dialoguePic}/>
+                <p><strong>{c.name}</strong>{c.dialogue}</p>
+              </div>)}
+            </div>
           </div>
-        )}
-
-        <a href={playlistUrl} target="_blank" rel="noopener noreferrer" className={styles.youtubeButton}>
-          YouTubeで全話を見る <span aria-hidden="true">›</span>
-        </a>
-      </section>
-
-      <section className={styles.characterSection} id="characters">
-        <div className={styles.characterHeading}>
-          <span className={styles.sectionKicker}>CHARACTERS</span>
-          <h2>登場人物紹介</h2>
-          <p>アイコンをタップすると、キャラクター紹介が切り替わります。</p>
-        </div>
-        <CharacterGallery />
-      </section>
-
-      <section className={styles.channelSection}>
-        <h2>BoatStrikers公式YouTube</h2>
-        <p>みなも学園の新作や、ボートレースのショート動画を配信しています。</p>
-        <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer">チャンネルを見る</a>
-      </section>
+        </section>
+        <section className={styles.section} id="characters">
+          <div className={styles.sectionHead}><h2>キャラクター</h2></div>
+          <CharacterGallery />
+        </section>
+        <section className={styles.section}>
+          <div className={styles.sectionHead}><h2>スピンオフ</h2></div>
+          <a className={styles.spinOff} href="/ichika-sensei">
+            <Image src="/comic/school-v06/ichika.webp" alt="" width={90} height={120}/>
+            <div><h3>教えて！一果センセー</h3><p>ボートレースの基本を、楽しく分かりやすく。</p></div><span aria-hidden="true">›</span>
+          </a>
+        </section>
+      </div>
+      <footer className={styles.footer}>
+        <Image src="/home/portal-v17/logo.webp" alt="BoatStrikers" width={158} height={40}/>
+        <strong>私立みなも学園 〜ふなけん研究部〜</strong>
+        <a href="/">BoatStrikers 総合TOPへ　›</a>
+        <small>© BoatStrikers</small>
+      </footer>
     </main>
   );
 }

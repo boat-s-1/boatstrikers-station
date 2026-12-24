@@ -1,0 +1,2 @@
+/* The fixed bottom navigation is no longer mounted. Retain normal end-of-page breathing room. */
+.page { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }

@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import styles from "./comic.module.css";
+import styles from "./MinamoSchool.module.css";
 
 const characters = [
   {
     id: "ichika",
     name: "一果",
     role: "ふなけん研究部・まとめ役",
-    image: "/comic/ichika.jpeg",
+    image: "/comic/school-v06/ichika.webp",
     accent: "green",
     description:
       "イン逃げ研究とデータ分析が得意な、ふなけん研究部のまとめ役。部員たちの自由な行動に振り回されながらも、いつも冷静なツッコミで研究部を支えている。",
@@ -18,7 +18,7 @@ const characters = [
     id: "kiina",
     name: "キイナ",
     role: "ふなけん研究部・穴党担当",
-    image: "/comic/kiina.jpeg",
+    image: "/comic/school-v06/kiina.webp",
     accent: "yellow",
     description:
       "明るく元気な穴党担当。5号艇と高配当をこよなく愛し、学校生活のあらゆる出来事をボートレースに例えてしまう。騒動の中心になりやすい自由人。",
@@ -28,7 +28,7 @@ const characters = [
     id: "hatsune",
     name: "初音",
     role: "ふなけん研究部・女子戦担当",
-    image: "/comic/hatsune.jpeg",
+    image: "/comic/school-v06/hatsune.webp",
     accent: "purple",
     description:
       "女子戦や注目レーサーの情報収集が得意な研究部員。落ち着いた雰囲気と鋭い観察力を持ち、個性の強い二人をやさしく見守っている。",
@@ -55,7 +55,8 @@ export default function CharacterGallery() {
             onClick={() => setSelectedId(character.id)}
           >
             <img src={character.image} alt="" aria-hidden="true" />
-            <span>{character.name}</span>
+            <strong>{character.name}</strong>
+            <small>{character.role.replace("ふなけん研究部・", "")}</small>
           </button>
         ))}
       </div>

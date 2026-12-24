@@ -9,9 +9,9 @@ import "./race-racer-profile-links.css";
 import "./racer-related-bottom-polish.css";
 import "./racer-hero-silhouette.css";
 import "./racer-favorite.css";
+import "./public-bottom-nav-cleanup.css";
 import Script from "next/script";
 import PublicResponsibleFooter from "./components/PublicResponsibleFooter";
-import PublicBottomNav from "./PublicBottomNav";
 import PublicSiteHeader from "./PublicSiteHeader";
 import CharacterAiRoomPanel from "./components/CharacterAiRoomPanel";
 import CharacterShortsShelf from "./components/CharacterShortsShelf";
@@ -79,7 +79,6 @@ export default function RootLayout({ children }) {
         <RacerHeroSilhouette />
         <RacerFavoriteButton />
         <PublicResponsibleFooter />
-        <PublicBottomNav />
         <GoogleAnalytics gaId="G-DXF6FFZ574" />
       </body>
     </html>
