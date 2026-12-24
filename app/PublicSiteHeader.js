@@ -1,6 +1,4 @@
 "use client";
-import MediaSwitch from "./components/MediaSwitch";
-import navigationStyles from "./components/blogNavigation.module.css";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -179,7 +177,6 @@ export default function PublicSiteHeader() {
         </div>
       </header>
       <div className={`${styles.headerSpacer} ${compact ? styles.headerSpacerCompact : ""}`} aria-hidden="true" />
-      <div className={navigationStyles.raceSwitch}><MediaSwitch active="race"/></div>
       <div className={`${styles.overlay} ${open ? styles.overlayOpen : ""}`} onClick={() => setOpen(false)} aria-hidden={!open} />
       <aside id="boatstrikers-global-menu" className={`${styles.drawer} ${open ? styles.drawerOpen : ""}`} aria-hidden={!open}>
         <div className={styles.drawerTop}>
@@ -239,3 +236,4 @@ export default function PublicSiteHeader() {
     </>
   );
 }
+

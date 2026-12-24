@@ -4,8 +4,6 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 const HomeFixedWallpaper = dynamic(() => import("./HomeFixedWallpaper"));
-const HomeCompactRealtime = dynamic(() => import("./HomeCompactRealtime"));
-const HomeTopCleanup = dynamic(() => import("./HomeTopCleanup"));
 
 const IchikaBackgroundOnly = dynamic(() => import("./IchikaBackgroundOnly"));
 const IchikaFixedWallpaperLayer = dynamic(() => import("./IchikaFixedWallpaperLayer"));
@@ -23,8 +21,6 @@ export default function RouteScopedVisuals() {
     return (
       <>
         <HomeFixedWallpaper />
-        <HomeCompactRealtime />
-        <HomeTopCleanup />
       </>
     );
   }
