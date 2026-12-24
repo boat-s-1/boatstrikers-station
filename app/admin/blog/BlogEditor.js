@@ -14,13 +14,14 @@ import PostToolsPanel from './PostToolsPanel';
 import { ListEditor,TableEditor,SourcePicker,HeadingSourceNote } from './BlockExtras';
 import { CITABLE_TYPES } from '../../../lib/blog/blockEdits.mjs';
 import { useBlogAutosave,readBlogRecovery } from './_lib/useBlogAutosave';
+import NewsHandoffPanel from './NewsHandoffPanel';
 import s from './blogAdmin.module.css';
 const TABS=['基本情報','本文ブロック','SEO','公開設定','画像'];
 const ADD_TYPES=[['DIALOGUE_SCENE','会話シーン'],['TEXT','文章'],['HEADING','見出し'],['POINT','POINT'],['DATA_CHECK','DATA CHECK'],['WARNING','注意事項'],['QUOTE','引用'],['LIST','リスト'],['TABLE','表'],['IMAGE','画像'],['CTA','CTA']];
 const template=type=>type==='DIALOGUE_SCENE'?makeScene():({id:crypto.randomUUID(),type,data:type==='HEADING'?{level:2,text:''}:type==='IMAGE'?{media_id:null,alt:'',caption:''}:type==='CTA'?{label:'レースを見る',href:'/races',text:''}:type==='LIST'?{items:['']}:type==='TABLE'?{rows:[['',''],['','']],header:true}:{text:''}});
 async function api(path,method,body){const res=await fetch(path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let result;try{result=await res.json();}catch{throw new Error('サーバーの応答を確認できません。');}if(!res.ok)throw Object.assign(new Error(result.error||'処理に失敗しました。'),{status:res.status});return result;}
 function stateLabel(editor){return editor?.scheduled_at?'予約':editor?.state==='published'?'公開中':editor?.state==='unpublished'?'非公開':'下書き';}
-export default function BlogEditor({editor=null,catalogue,writable,newsDestination=false,initialNewsSlug,initialDocument,pilotOnly=false}){
+export default function BlogEditor({editor=null,catalogue,writable,newsDestination=false,initialNewsSlug,initialDocument,pilotOnly=false,handoffPosts=[]}){
  const editorTabs=pilotOnly?['基本情報','本文ブロック','画像']:TABS;
  const newsMode=editor?isEditorialSlug(editor.slug):newsDestination;
  const [doc,setDoc]=useState(()=>editor?.document||initialDocument||(newsMode?{...blankDocument(),noindex:true}:blankDocument())),[slug,setSlug]=useState(editor?.slug||(newsMode?(initialNewsSlug||NEWS_SLUG_PREFIX):'')),[tab,setTab]=useState(TABS[0]),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[publishAt,setPublishAt]=useState('');const router=useRouter();
@@ -30,6 +31,7 @@ export default function BlogEditor({editor=null,catalogue,writable,newsDestinati
  return <main className={s.page} data-keyboard-open={keyboardInset>100} style={{'--keyboard-inset':`${keyboardInset}px`}}><div className={s.editorHeader}><Link href={newsMode?"/admin/blog?destination=news":"/admin/blog"}>← 記事一覧</Link><span className={s.badge}>{stateLabel(editor)}</span></div><header className={s.hero}><p className={s.eyebrow}>BOATSTRIKERS BLOG · EDITOR</p><h1>{newsMode?(editor?'BS NEWS記事を編集':'BS NEWS 新規記事'):(editor?'記事を編集':'新しい記事')}</h1><p>{editor?'下書きの変更は自動保存されます。公開中の版は公開操作まで変わりません。':'まず記事を作成します。保存後に自動保存とプレビューを利用できます。'}</p></header>
  {pilotOnly?<p className={s.notice}>本人限定の接続試験。保存した下書きだけNEWSで確認できます。一般公開は行いません。</p>:newsMode?<p className={s.notice}>NEWS掲載先：{slug}。既存BLOGの下書き・画像・公開版を使用します。NEWS連携が有効で、公開操作が承認されている場合のみ読者向けNEWSへ反映します。</p>:null}
  {!writable?<p className={s.notice}>BLOG検証環境の書き込みが無効です。入力UIを確認できますが、保存・公開はできません。</p>:null}
+ {pilotOnly&&!editor&&<NewsHandoffPanel posts={handoffPosts} catalogue={catalogue} capacity={writable} onPrepare={next=>{setDoc(next);setTab('基本情報');}}/>}
  {editor?<ExistingWorkspace key={editor.id} editor={editor} doc={doc} setDoc={setDoc} catalogue={catalogue} writable={writable} pilotOnly={pilotOnly} tab={tab} setTab={setTab} publishAt={publishAt} setPublishAt={setPublishAt} message={message} setMessage={setMessage}/>:<><nav className={s.tabs} aria-label="記事編集メニュー">{editorTabs.map(name=><button key={name} type="button" className={tab===name?s.active:''} onClick={()=>setTab(name)}>{name}</button>)}</nav><EditorFields {...{doc,change,slug,setSlug,tab,catalogue,newPost:true,writable,pilotOnly}}/>{message?<p role="alert" className={s.error}>{message}</p>:null}<div className={s.actionBar}><div className={s.actionInner}><span className={s.status}>未保存変更 · 新規記事</span><button className={s.primary} disabled={!writable||busy} onClick={create}>下書きを作成</button><button className={s.button} disabled>プレビュー</button>{!pilotOnly&&<button className={s.button} onClick={()=>setTab('公開設定')}>公開設定</button>}</div></div></>}
  </main>;
 }
