@@ -16,6 +16,7 @@ export default function AdminHatsuneNewsShortcut() {
     }
 
     const findTarget = () => {
+      if (document.querySelector("[data-bs-integrated-admin]")) { setTarget(null); return; }
       const videoLink = document.querySelector('a[href="/admin/hatsune-news/video"]');
       const grid = videoLink?.parentElement || null;
       setTarget(grid);
