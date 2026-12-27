@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {loadMediaList} from "../../lib/blog/mediaPublished";
 import { formatHatsuneNewsDate } from "../hatsune/newsData";
 import { NEWS_CHARACTERS, NEWS_TABS, formatNewsShortDate, formatNewsTime, newsCharacterNote, newsDayKey, normalizeNewsCharacter, normalizeNewsTab } from "../../lib/newsTaxonomy";
 import { getNewsListing, normalizeNewsEvent, parseNewsPage, NEWS_SECTIONS } from "./newsQueries";
@@ -41,6 +42,7 @@ export default async function NewsTopPage({ searchParams }) {
   const showSections = category === "all" && !character && !event && !searching && page === 1;
   const listing = await getNewsListing({ category, character, event, q, page, includeSections: showSections });
   const { featured, items, sections, total, totalPages, tabCounts } = listing;
+  const editorial = showSections ? await loadMediaList("news").catch(()=>[]) : [];
   const now = Date.now();
   const tabLabel = NEWS_TABS.find((x) => x.key === category)?.label;
   const filterCharacter = character ? NEWS_CHARACTERS[character] : null;
@@ -90,6 +92,7 @@ export default async function NewsTopPage({ searchParams }) {
         </div>
       )}
 
+      {editorial.length>0 && <section className={styles.section} aria-label="BS NEWS編集部の新着記事"><h2>BS NEWS 編集部の新着</h2><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(250px,100%),1fr))',gap:14}}>{editorial.map(a=><Link key={a.slug} href={'/news/editorial/'+a.slug} style={{display:'block',border:'1px solid #d5e4eb',borderRadius:10,overflow:'hidden',background:'#fff',color:'#15334c',textDecoration:'none'}}><img src={a.image} alt={a.alt} width={a.width} height={a.height} loading="lazy" style={{display:'block',width:'100%',height:'auto'}}/><div style={{padding:12}}><time dateTime={a.publishedAt}>{formatNewsShortDate(a.publishedAt)}</time><h3>{a.title}</h3><p>{a.excerpt}</p></div></Link>)}</div></section>}
       {featured && (
         <section className={styles.top} aria-label="注目ニュース">
           <div className={styles.kicker}><span className={theme.goldMark}>TOP</span><NewsMarks item={featured} now={now} showNew={false} /><time dateTime={featured.publishedAt || undefined}>{formatHatsuneNewsDate(featured.publishedAt)}</time></div>

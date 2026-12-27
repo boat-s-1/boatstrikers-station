@@ -12,7 +12,7 @@ export default function MinamoMangaShelf({ entries }) {
             <details className={styles.mangaDetails}>
               <summary className={styles.mangaSummary}>
                 <div className={styles.mangaThumb} aria-hidden="true">
-                  <Image src={entry.image} alt="" width={entry.width} height={entry.height} sizes="(max-width:740px) 90vw, 360px" />
+                  <Image unoptimized={Boolean(entry.cms)} src={entry.image} alt="" width={entry.width} height={entry.height} sizes="(max-width:740px) 90vw, 360px" />
                 </div>
                 <div className={styles.mangaInfo}>
                   <span className={styles.mangaSeries}>{entry.series}</span>
@@ -23,8 +23,8 @@ export default function MinamoMangaShelf({ entries }) {
                 </div>
               </summary>
               <div className={styles.mangaReader}>
-                <Image className={styles.mangaArtwork} src={entry.image} alt={entry.alt} width={entry.width} height={entry.height} sizes="(max-width:740px) 94vw, 650px" />
-                <details className={styles.mangaTranscript}><summary>台詞をテキストで読む</summary><ol>{entry.dialogue.map((line,index)=><li key={index}><strong>{line.speaker}：</strong>{line.text}</li>)}</ol></details>
+                <Image unoptimized={Boolean(entry.cms)} className={styles.mangaArtwork} src={entry.image} alt={entry.alt} width={entry.width} height={entry.height} sizes="(max-width:740px) 94vw, 650px" />
+                <details className={styles.mangaTranscript}><summary>台詞をテキストで読む</summary><ol>{entry.dialogue.map((line,index)=><li key={index}>{line.speaker?<strong>{line.speaker}：</strong>:null}{line.text}</li>)}</ol></details>
               </div>
             </details>
           </article>

@@ -2,6 +2,7 @@ import Parser from "rss-parser";
 import CharacterGallery from "./CharacterGallery";
 import MinamoMangaShelf from "./MinamoMangaShelf";
 import { selectPublishedManga } from "./mangaCatalog.mjs";
+import {loadMediaList} from "../../lib/blog/mediaPublished";
 import Image from "next/image";
 import styles from "./MinamoSchool.module.css";
 
@@ -80,7 +81,9 @@ const cast = [
 
 export default async function ComicPage() {
   const episodes = await getLatestEpisodes();
-  const manga = selectPublishedManga();
+  const original = selectPublishedManga();
+  const added = await loadMediaList("minamo").catch(()=>[]);
+  const manga = [...added.map(a=>({id:a.candidate_id,title:a.title,series:"ふなけん研究部の日常",description:a.excerpt,status:"published",publishedAt:new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(a.publishedAt)),image:a.image,width:a.width,height:a.height,alt:a.alt,dialogue:a.article.document.blocks.filter(b=>b.type==="TEXT").map(b=>({speaker:"",text:b.data.text})),cms:true})).filter(a=>!original.some(o=>o.id===a.id)),...original].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||b.id.localeCompare(a.id));
   const worksAnchor = manga.length ? "#manga" : "#latest";
   const playlistUrl = `https://www.youtube.com/playlist?list=${PLAYLIST_ID}`;
 
