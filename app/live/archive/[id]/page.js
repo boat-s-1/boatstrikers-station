@@ -1,3 +1,4 @@
+import LiveFontRoot from "../../LiveFontRoot";
 import LiveRoom from "../../LiveRoom";
 
 export const dynamic = "force-dynamic";
@@ -10,5 +11,5 @@ export const metadata = {
 
 export default async function LiveArchiveDetailPage({ params }) {
   const { id } = await params;
-  return <LiveRoom archiveId={id} readOnly />;
+  return <LiveFontRoot><LiveRoom archiveId={id} readOnly /></LiveFontRoot>;
 }

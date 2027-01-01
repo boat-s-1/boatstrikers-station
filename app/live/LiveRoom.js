@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fontStack, normalizeTypography } from "../../lib/bsLive/typography";
 import styles from "./live.module.css";
+
+function areaTextStyle(typography, area) {
+  const item = typography?.[area] || {};
+  const style = {};
+  if (item.font && item.font !== "gothic") style.fontFamily = fontStack(item.font);
+  if (item.size) style.fontSize = `${item.size}px`;
+  return style;
+}
 
 const NICK_KEY = "bs-live-nickname";
 
@@ -124,6 +133,11 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
   const backgroundPcUrl = data?.backgroundPcUrl || data?.backgroundUrl || "/bs-live/stage-bg.webp";
   const backgroundMobileUrl = data?.backgroundMobileUrl || "/bs-live/bg-portrait-1.webp";
   const bubbleText = speech || data?.fixedSpeech || "";
+  const typography = normalizeTypography(data?.typography);
+  const feedTextStyle = areaTextStyle(typography, "feed");
+  const commentTextStyle = areaTextStyle(typography, "comments");
+  const speechTextStyle = areaTextStyle(typography, "speech");
+  const titleTextStyle = areaTextStyle(typography, "title");
 
   async function load() {
     const params = new URLSearchParams();
@@ -257,7 +271,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
           <div>
             <p className={styles.kicker}>BOATSTRIKERS LIVE</p>
             <div className={styles.titleRow}>
-              <h1>{heading}</h1>
+              <h1 style={titleTextStyle}>{heading}</h1>
               {data?.live ? <span className={styles.liveBadge}>LIVE</span> : <span className={styles.offBadge}>OFF AIR</span>}
             </div>
             <p className={styles.subMeta}>
@@ -293,7 +307,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
                         <img className={styles.avatar} src={post.avatarUrl || data.streamer.avatarUrl} alt="" />
                         <div className={styles.bubbleCol}>
                           <span className={styles.name}>{post.streamerName || data.streamer.name}</span>
-                          <div className={`${styles.bubble} ${styles.adminBubble}`} style={post.color ? { "--live-color": post.color } : undefined}>
+                          <div className={`${styles.bubble} ${styles.adminBubble}`} style={{ ...(post.color ? { "--live-color": post.color } : {}), ...feedTextStyle }}>
                             {post.text}
                             {post.imageUrl ? <img src={post.imageUrl} alt="配信画像" /> : null}
                           </div>
@@ -307,7 +321,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
                 {data?.streamer?.frameUrl ? <img className={styles.frameArt} src={data.streamer.frameUrl} alt="" /> : null}
                 {data?.streamer?.characterUrl ? (
                   <>
-                    {bubbleText ? <div className={`${styles.speech} ${speech ? styles.speechTalk : styles.speechFixed}`}>{bubbleText}</div> : null}
+                    {bubbleText ? <div className={`${styles.speech} ${speech ? styles.speechTalk : styles.speechFixed}`} style={speechTextStyle}>{bubbleText}</div> : null}
                     <div className={styles.mascot} aria-hidden="true">
                       <img className={styles[motion] || styles.idle} src={data.streamer.characterUrl} alt="" />
                     </div>
@@ -340,7 +354,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
                     <span className={styles.letter}>{initialLetter(comment.nickname)}</span>
                     <div className={styles.bubbleCol}>
                       <span className={styles.name}>{comment.nickname}</span>
-                      <div className={styles.bubble}>{comment.text}</div>
+                      <div className={styles.bubble} style={commentTextStyle}>{comment.text}</div>
                       <time className={styles.time}>{formatTime(comment.createdAt)}</time>
                     </div>
                   </article>

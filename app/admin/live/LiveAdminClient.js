@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FONT_OPTIONS, SIZE_STEPS, TYPE_AREAS, fontStack, normalizeTypography } from "../../../lib/bsLive/typography";
 import styles from "./liveAdmin.module.css";
 
 async function adminFetch(options = {}) {
@@ -66,6 +67,7 @@ export default function LiveAdminClient() {
   const speechDirty = useRef(false);
   const writeGen = useRef(0);
   const readSeq = useRef(0);
+  const [sizeDraft, setSizeDraft] = useState({});
 
   function applySnapshot(snapshot) {
     setData(snapshot);
@@ -350,6 +352,65 @@ export default function LiveAdminClient() {
               }
             }} />
           </label>
+        </section>
+
+        <section className={styles.card}>
+          <h2>フォント・文字サイズ</h2>
+          <p className={styles.help}>メイン投稿、コメント欄、吹き出し、企画名の文字をまとめて変えられます。配信者ごとではなく、視聴ページとアーカイブ全体にすぐ反映されます。</p>
+          {TYPE_AREAS.map((area) => {
+            const current = normalizeTypography(data?.typography)[area.id];
+            const previewSize = sizeDraft[area.id] || current.size || SIZE_STEPS[area.id].M;
+            return (
+              <div key={area.id} className={styles.typeBlock}>
+                <strong>{area.label}</strong>
+                <label>フォント
+                  <select
+                    value={current.font}
+                    disabled={busy}
+                    onChange={(event) => act({ action: "updateTypography", area: area.id, font: event.target.value, size: sizeDraft[area.id] || current.size })}
+                  >
+                    {FONT_OPTIONS.map((font) => <option key={font.id} value={font.id}>{font.label}</option>)}
+                  </select>
+                </label>
+                <div className={styles.sizeRow} role="group" aria-label={`${area.label}の文字サイズ`}>
+                  <button type="button" disabled={busy} aria-pressed={current.size == null} onClick={() => { setSizeDraft((prev) => ({ ...prev, [area.id]: null })); act({ action: "updateTypography", area: area.id, font: current.font, size: null }); }}>標準</button>
+                  {["S", "M", "L", "XL"].map((step) => (
+                    <button
+                      key={step}
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={current.size === SIZE_STEPS[area.id][step]}
+                      onClick={() => { setSizeDraft((prev) => ({ ...prev, [area.id]: null })); act({ action: "updateTypography", area: area.id, font: current.font, size: SIZE_STEPS[area.id][step] }); }}
+                    >
+                      {step} {SIZE_STEPS[area.id][step]}px
+                    </button>
+                  ))}
+                </div>
+                <label>大きさ {sizeDraft[area.id] || current.size ? `${previewSize}px` : "標準"}
+                  <input
+                    type="range"
+                    min={area.min}
+                    max={area.max}
+                    value={previewSize}
+                    disabled={busy}
+                    onChange={(event) => setSizeDraft((prev) => ({ ...prev, [area.id]: Number(event.target.value) }))}
+                    onPointerUp={(event) => act({ action: "updateTypography", area: area.id, font: current.font, size: Number(event.currentTarget.value) })}
+                    onKeyUp={(event) => act({ action: "updateTypography", area: area.id, font: current.font, size: Number(event.currentTarget.value) })}
+                  />
+                </label>
+                <p
+                  className={styles.typePreview}
+                  style={{
+                    fontFamily: fontStack(current.font),
+                    fontSize: `${previewSize}px`,
+                  }}
+                >
+                  {area.preview}
+                </p>
+              </div>
+            );
+          })}
+          <button className={styles.ghostBtn} type="button" disabled={busy} onClick={() => { setSizeDraft({}); act({ action: "resetTypography" }); }}>初期設定に戻す</button>
         </section>
 
         <section className={styles.card}>

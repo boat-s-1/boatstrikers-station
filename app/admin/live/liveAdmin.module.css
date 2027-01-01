@@ -298,6 +298,58 @@
   height: 18px;
 }
 
+.typeBlock {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid #d4eaf7;
+  border-radius: 16px;
+  background: #f8fcff;
+}
+
+.typeBlock label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.typeBlock select,
+.typeBlock input[type="range"] {
+  width: 100%;
+}
+
+.sizeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sizeRow button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #bcd8e5;
+  border-radius: 999px;
+  background: #fff;
+  color: #163555;
+  font-weight: 800;
+}
+
+.sizeRow button[aria-pressed="true"] {
+  border-color: #168fd1;
+  background: #e7f6ff;
+}
+
+.typePreview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .modItem {
   display: flex;
   justify-content: space-between;
