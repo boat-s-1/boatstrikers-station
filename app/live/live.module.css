@@ -181,8 +181,8 @@
 }
 
 .player {
-  width: min(100%, calc(min(78vh, 760px) * 9 / 16));
-  aspect-ratio: 9 / 16;
+  width: min(100%, calc(min(78vh, 760px) / 2));
+  aspect-ratio: 1 / 2;
   margin: 0 auto;
   position: relative;
   overflow: visible;
@@ -221,17 +221,51 @@
   inset: 0;
   z-index: 1;
   animation: frameIn .45s ease;
+  --screen-left: 13%;
+  --screen-right: 13%;
+  --screen-top: 8%;
+  --screen-bottom: 9.5%;
+  --screen-rx: 9.5%;
+  --screen-ry: 4.3%;
+}
+
+/* Insets are percentages of the 700x1400 frame image. */
+.frameStage[data-frame="ichika"] {
+  --screen-left: 12.857%;
+  --screen-right: 12.714%;
+  --screen-top: 8.643%;
+  --screen-bottom: 10%;
+  --screen-rx: 9.597%;
+  --screen-ry: 4.39%;
+}
+
+.frameStage[data-frame="kiina"] {
+  --screen-left: 13.286%;
+  --screen-right: 12.857%;
+  --screen-top: 7.286%;
+  --screen-bottom: 10.571%;
+  --screen-rx: 9.671%;
+  --screen-ry: 4.348%;
+}
+
+.frameStage[data-frame="hatsune"] {
+  --screen-left: 13.286%;
+  --screen-right: 13.286%;
+  --screen-top: 7.643%;
+  --screen-bottom: 8.286%;
+  --screen-rx: 7.782%;
+  --screen-ry: 3.399%;
 }
 
 .screen {
   position: absolute;
-  left: 14%;
-  right: 14%;
-  top: 13.6%;
-  bottom: 11.6%;
+  left: var(--screen-left);
+  right: var(--screen-right);
+  top: var(--screen-top);
+  bottom: var(--screen-bottom);
   z-index: 1;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--screen-rx) / var(--screen-ry);
   background: #eef6fb;
 }
 
@@ -256,7 +290,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: fill;
   pointer-events: none;
   z-index: 2;
 }
@@ -271,7 +305,7 @@
 .comments {
   height: 100%;
   overflow: auto;
-  padding: 10px 28px 132px 8px;
+  padding: 28px 28px 132px 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -677,15 +711,41 @@
     height: 200%;
     transform: translate(-50%, -50%) rotate(90deg);
   }
-  .screen {
-    left: 12.2%;
-    right: 13.2%;
-    top: 15.4%;
-    bottom: 14.2%;
-    border-radius: 18px;
+  /* Clockwise 90deg: portrait bottom/top/left/right become landscape left/right/top/bottom. */
+  .frameStage[data-frame="ichika"] {
+    --screen-left: 10%;
+    --screen-right: 8.643%;
+    --screen-top: 12.857%;
+    --screen-bottom: 12.714%;
+    --screen-rx: 4.39%;
+    --screen-ry: 9.597%;
+  }
+  .frameStage[data-frame="kiina"] {
+    --screen-left: 10.571%;
+    --screen-right: 7.286%;
+    --screen-top: 13.286%;
+    --screen-bottom: 12.857%;
+    --screen-rx: 4.348%;
+    --screen-ry: 9.671%;
+  }
+  .frameStage[data-frame="hatsune"] {
+    --screen-left: 8.286%;
+    --screen-right: 7.643%;
+    --screen-top: 13.286%;
+    --screen-bottom: 13.286%;
+    --screen-rx: 3.399%;
+    --screen-ry: 7.782%;
+  }
+  .frameStage {
+    --screen-left: 9.5%;
+    --screen-right: 8%;
+    --screen-top: 13%;
+    --screen-bottom: 13%;
+    --screen-rx: 4.3%;
+    --screen-ry: 9.5%;
   }
   .feed {
-    padding: 16px 28px 148px 12px;
+    padding: 28px 56px 148px 16px;
   }
   .mascot {
     width: 168px;
@@ -723,7 +783,7 @@
   }
   .feed {
     height: 100%;
-    padding: 8px 18px 128px 12px;
+    padding: 36px 18px 128px 12px;
   }
   .comments {
     height: 42vh;

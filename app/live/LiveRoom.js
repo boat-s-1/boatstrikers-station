@@ -269,7 +269,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
             <div className={styles.player}>
               <div className={styles.bgPc}><StageBackground url={backgroundPcUrl} /></div>
               <div className={styles.bgMobile}><StageBackground url={backgroundMobileUrl} /></div>
-              <div className={styles.frameStage} key={`${data?.streamer?.id || "frame"}-${frameKey}`}>
+              <div className={styles.frameStage} data-frame={data?.streamer?.id || ""} key={`${data?.streamer?.id || "frame"}-${frameKey}`}>
                 <div className={styles.screen}>
                   <div className={styles.bgPc}><StageBackground url={backgroundPcUrl} /></div>
                   <div className={styles.bgMobile}><StageBackground url={backgroundMobileUrl} /></div>
