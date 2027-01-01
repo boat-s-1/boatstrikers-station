@@ -47,6 +47,8 @@ const STATIC_PAGES = [
   ['/comic', 'weekly', 0.6],
   ['/ichika-sensei', 'weekly', 0.7],
   ['/radio', 'weekly', 0.6],
+  ['/live', 'daily', 0.7],
+  ['/live/archive', 'daily', 0.5],
   ['/about', 'monthly', 0.4],
   ['/contact', 'monthly', 0.3],
   ['/privacy', 'yearly', 0.2],

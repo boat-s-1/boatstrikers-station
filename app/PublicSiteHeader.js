@@ -73,6 +73,7 @@ const GROUPS = [
       { label: "教えて！一果センセー！", href: "/ichika-sensei" },
       { label: "私立みなも学園〜ふなけん研究部〜", href: "/comic" },
       { label: "ボート・ナイト・ニッポン", href: "/radio" },
+      { label: "BS LIVE", href: "/live" },
       { label: "24場攻略ノート", href: "/library/stadiums" },
       { label: "番組表", href: "/schedule" },
       { label: "Discordリアルタイム通知", href: "/members/discord" },

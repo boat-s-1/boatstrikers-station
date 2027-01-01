@@ -5,7 +5,7 @@ const asset = "/home/portal-v17/";
 const services = [
   ["races", "出走表", "開催場・レース情報", "/races", "#07539b"],
   ["news", "BS NEWS", "ニュース・独自記事", "/news", "#774095"],
-  ["live", "BS LIVE", "リアルタイム配信", null, "#98274b"],
+  ["live", "BS LIVE", "リアルタイム配信", "/live", "#98274b"],
   ["trinity", "TRINITY", "3人のAI・検証結果", null, "#25275c"],
   ["lab", "DATA LAB", "仮説・研究レポート", "/data-lab", "#075c63"],
   ["school", "みなも学園", "ふなけん研究部", "/comic", "#ad3768"],

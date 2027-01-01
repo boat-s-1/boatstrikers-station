@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { isLiveAdminAuthenticated, isLiveAdminConfigured } from "../../../../lib/bsLive/auth";
+import { processUpload } from "../../../../lib/bsLive/images";
+import { adminSnapshot, runAdminAction, saveUploadedMedia } from "../../../../lib/bsLive/store";
+
+export const dynamic = "force-dynamic";
+
+async function guard() {
+  if (!isLiveAdminConfigured()) {
+    return NextResponse.json({ error: "BS_LIVE_ADMIN_PASSWORD が未設定です。" }, { status: 503 });
+  }
+  if (!(await isLiveAdminAuthenticated())) {
+    return NextResponse.json({ error: "ログインしてください。" }, { status: 401 });
+  }
+  return null;
+}
+
+export async function GET() {
+  const denied = await guard();
+  if (denied) return denied;
+  try {
+    const snapshot = await adminSnapshot();
+    return NextResponse.json(snapshot, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return NextResponse.json({ error: error.message || "取得に失敗しました。" }, { status: error.status || 500 });
+  }
+}
+
+export async function POST(request) {
+  const denied = await guard();
+  if (denied) return denied;
+  try {
+    const contentType = request.headers.get("content-type") || "";
+    if (contentType.includes("multipart/form-data")) {
+      const form = await request.formData();
+      const file = form.get("file");
+      const kind = String(form.get("kind") || "post");
+      const processed = await processUpload(file, { maxEdge: kind === "avatar" ? 512 : 1600 });
+      const url = await saveUploadedMedia(processed);
+      return NextResponse.json({ url });
+    }
+    const body = await request.json();
+    const snapshot = await runAdminAction(body?.action, body || {});
+    return NextResponse.json(snapshot, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return NextResponse.json({ error: error.message || "操作に失敗しました。" }, { status: error.status || 500 });
+  }
+}
