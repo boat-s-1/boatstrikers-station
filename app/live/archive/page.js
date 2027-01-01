@@ -20,7 +20,7 @@ export default function LiveArchivePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/bs-live/archives", { cache: "no-store" })
+    fetch(`/api/bs-live/archives?ts=${Date.now()}`, { cache: "no-store" })
       .then(async (response) => {
         const json = await response.json();
         if (!response.ok) throw new Error(json.error || "取得に失敗しました。");
