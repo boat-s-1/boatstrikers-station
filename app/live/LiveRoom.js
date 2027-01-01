@@ -18,6 +18,34 @@ function initialLetter(name) {
   return String(name || "?").trim().slice(0, 1) || "?";
 }
 
+function StageBackground({ url }) {
+  const [shown, setShown] = useState(url);
+  const [incoming, setIncoming] = useState("");
+
+  useEffect(() => {
+    if (!url || url === shown) return undefined;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setShown(url);
+      setIncoming("");
+      return undefined;
+    }
+    setIncoming(url);
+    const timer = window.setTimeout(() => {
+      setShown(url);
+      setIncoming("");
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [url, shown]);
+
+  return (
+    <div className={styles.bgStack} aria-hidden="true">
+      <div className={styles.bgLayer} style={{ backgroundImage: `url("${shown}")` }} />
+      {incoming ? <div className={`${styles.bgLayer} ${styles.bgLayerIn}`} style={{ backgroundImage: `url("${incoming}")` }} /> : null}
+    </div>
+  );
+}
+
 function DescriptionBody({ text }) {
   const value = String(text || "").trim();
   if (!value) return <p className={styles.empty}>概要はまだありません。</p>;
@@ -92,7 +120,8 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
   const feedStick = useStickToBottom(posts, data?.broadcast?.id || "off");
   const commentStick = useStickToBottom(comments, data?.broadcast?.id || "off");
   const color = data?.streamer?.color || "#98274b";
-  const backgroundUrl = data?.backgroundUrl || "/bs-live/stage-bg.webp";
+  const backgroundPcUrl = data?.backgroundPcUrl || data?.backgroundUrl || "/bs-live/stage-bg.webp";
+  const backgroundMobileUrl = data?.backgroundMobileUrl || "/bs-live/bg-portrait-1.webp";
 
   async function load() {
     const query = archiveId ? `?archiveId=${encodeURIComponent(archiveId)}` : "";
@@ -228,9 +257,13 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
               <h2>メインフィード</h2>
               <span>{data?.streamer?.name || ""}</span>
             </div>
-            <div className={styles.player} style={{ "--stage-bg": `url("${backgroundUrl}")` }}>
+            <div className={styles.player}>
+              <div className={styles.bgPc}><StageBackground url={backgroundPcUrl} /></div>
+              <div className={styles.bgMobile}><StageBackground url={backgroundMobileUrl} /></div>
               <div className={styles.frameStage} key={`${data?.streamer?.id || "frame"}-${frameKey}`}>
-                <div className={styles.screen} style={{ "--stage-bg": `url("${backgroundUrl}")` }}>
+                <div className={styles.screen}>
+                  <div className={styles.bgPc}><StageBackground url={backgroundPcUrl} /></div>
+                  <div className={styles.bgMobile}><StageBackground url={backgroundMobileUrl} /></div>
                   <div className={styles.feed} ref={feedStick.ref} onScroll={feedStick.onScroll}>
                     {!posts.length ? <p className={styles.empty}>{data?.live ? "配信者の投稿を待っています。" : "現在はオフエアです。"}</p> : null}
                     {posts.map((post) => (

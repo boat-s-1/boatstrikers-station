@@ -164,6 +164,97 @@
   display: none;
 }
 
+.help {
+  margin: 0 0 12px;
+  color: #71879a;
+  font-size: 13px;
+}
+
+.galleryBlock {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.galleryBlock h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.bgGallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.bgGalleryPortrait {
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+}
+
+.bgCard {
+  border: 2px solid #d4eaf7;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f8fcff;
+}
+
+.bgCardOn {
+  border-color: #168fd1;
+  box-shadow: 0 0 0 3px rgba(22, 143, 209, .16);
+}
+
+.bgPick {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #163555;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bgPick img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+.bgGalleryPortrait .bgPick img {
+  aspect-ratio: 3 / 4;
+}
+
+.bgPick span {
+  padding: 6px 8px 8px;
+}
+
+.bgDelete {
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  border-top: 1px solid #f0d5dc;
+  background: #fff5f7;
+  color: #9f1239;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 800;
+}
+
+.checkRow input {
+  width: 18px;
+  height: 18px;
+}
+
 .modItem {
   display: flex;
   justify-content: space-between;

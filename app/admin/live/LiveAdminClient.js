@@ -18,6 +18,39 @@ async function adminFetch(options) {
   return json;
 }
 
+function BackgroundGallery({ title, orientation, items, selectedId, activeId, busy, onSelect, onDelete, onUpload }) {
+  return (
+    <div className={styles.galleryBlock}>
+      <h3>{title}</h3>
+      <div className={`${styles.bgGallery} ${orientation === "portrait" ? styles.bgGalleryPortrait : ""}`}>
+        {items.map((item) => {
+          const selected = item.id === selectedId;
+          const active = item.id === activeId;
+          return (
+            <div key={item.id} className={`${styles.bgCard} ${selected || active ? styles.bgCardOn : ""}`}>
+              <button type="button" className={styles.bgPick} disabled={busy} aria-pressed={selected} onClick={() => onSelect(item.id)}>
+                <img src={item.url} alt={item.label || title} />
+                <span>{item.label || "背景"}{active ? " ・表示中" : ""}</span>
+              </button>
+              {item.builtin ? null : (
+                <button type="button" className={styles.bgDelete} disabled={busy} onClick={() => onDelete(item.id)}>削除</button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <label className={styles.filePick}>
+        {title}に背景を追加
+        <input type="file" accept="image/*" disabled={busy} onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) onUpload(file);
+        }} />
+      </label>
+    </div>
+  );
+}
+
 export default function LiveAdminClient() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -26,12 +59,15 @@ export default function LiveAdminClient() {
   const [description, setDescription] = useState("");
   const descriptionDirty = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [rotateMinutes, setRotateMinutes] = useState(5);
+  const rotateDirty = useRef(false);
 
   async function refresh() {
     const snapshot = await adminFetch();
     setData(snapshot);
     setError("");
     if (!descriptionDirty.current) setDescription(snapshot.description || "");
+    if (!rotateDirty.current) setRotateMinutes(snapshot.autoRotateMinutes || 5);
   }
 
   useEffect(() => {
@@ -165,21 +201,81 @@ export default function LiveAdminClient() {
 
         <section className={styles.card}>
           <h2>メインフィードの背景</h2>
+          <p className={styles.help}>パソコンでは横長、スマホでは縦長の背景が出ます。タップで切り替え、視聴ページへすぐ反映されます。</p>
+          <BackgroundGallery
+            title="PC用"
+            orientation="landscape"
+            items={data?.backgrounds?.landscape || []}
+            selectedId={data?.selectedLandscapeId}
+            activeId={data?.activeLandscapeId}
+            busy={busy}
+            onSelect={(id) => act({ action: "selectBackground", orientation: "landscape", id })}
+            onDelete={(id) => act({ action: "deleteBackground", orientation: "landscape", id })}
+            onUpload={async (file) => {
+              setBusy(true);
+              try {
+                const url = await upload(file, "backgroundLandscape");
+                await act({ action: "addBackground", orientation: "landscape", url });
+              } catch (err) {
+                setError(err.message);
+                setBusy(false);
+              }
+            }}
+          />
+          <BackgroundGallery
+            title="スマホ用"
+            orientation="portrait"
+            items={data?.backgrounds?.portrait || []}
+            selectedId={data?.selectedPortraitId}
+            activeId={data?.activePortraitId}
+            busy={busy}
+            onSelect={(id) => act({ action: "selectBackground", orientation: "portrait", id })}
+            onDelete={(id) => act({ action: "deleteBackground", orientation: "portrait", id })}
+            onUpload={async (file) => {
+              setBusy(true);
+              try {
+                const url = await upload(file, "backgroundPortrait");
+                await act({ action: "addBackground", orientation: "portrait", url });
+              } catch (err) {
+                setError(err.message);
+                setBusy(false);
+              }
+            }}
+          />
           <div className={styles.form}>
-            <label className={styles.filePick}>背景画像を選ぶ
-              <input type="file" accept="image/*" onChange={async (event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                setBusy(true);
-                try {
-                  const url = await upload(file, "background");
-                  await act({ action: "updateBackground", backgroundUrl: url });
-                } catch (err) {
-                  setError(err.message);
-                  setBusy(false);
-                }
-              }} />
+            <label className={styles.checkRow}>
+              <input
+                type="checkbox"
+                checked={Boolean(data?.autoRotate)}
+                disabled={busy}
+                onChange={(event) => act({ action: "updateAutoRotate", enabled: event.target.checked, minutes: rotateMinutes })}
+              />
+              自動で切り替える
             </label>
+            <label>何分ごとに切り替える
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={rotateMinutes}
+                onChange={(event) => {
+                  rotateDirty.current = true;
+                  setRotateMinutes(event.target.value);
+                }}
+              />
+            </label>
+            <button
+              className={styles.ghostBtn}
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                await act({ action: "updateAutoRotate", enabled: Boolean(data?.autoRotate), minutes: rotateMinutes });
+                rotateDirty.current = false;
+              }}
+            >
+              間隔を保存
+            </button>
+            <p className={styles.help}>初期状態はオフです。オンにすると、選んだギャラリーを順番に切り替えます。</p>
           </div>
         </section>
 
