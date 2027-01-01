@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./liveAdmin.module.css";
 
 async function adminFetch(options) {
@@ -23,12 +23,15 @@ export default function LiveAdminClient() {
   const [error, setError] = useState("");
   const [title, setTitle] = useState("");
   const [postText, setPostText] = useState("");
+  const [description, setDescription] = useState("");
+  const descriptionDirty = useRef(false);
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
     const snapshot = await adminFetch();
     setData(snapshot);
     setError("");
+    if (!descriptionDirty.current) setDescription(snapshot.description || "");
   }
 
   useEffect(() => {
@@ -143,6 +146,40 @@ export default function LiveAdminClient() {
               <button className={styles.primaryBtn} type="button" disabled={busy || data?.live} onClick={() => act({ action: "startBroadcast", streamerId: data.currentStreamerId, title })}>配信開始</button>
               <button className={styles.dangerBtn} type="button" disabled={busy || !data?.live} onClick={() => act({ action: "endBroadcast" })}>配信終了</button>
             </div>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <h2>概要欄</h2>
+          <div className={styles.form}>
+            <textarea
+              value={description}
+              onChange={(event) => { setDescription(event.target.value); descriptionDirty.current = true; }}
+              maxLength={1200}
+              rows={6}
+              placeholder="配信の説明。URLは視聴ページでリンクになります。"
+            />
+            <button className={styles.primaryBtn} type="button" disabled={busy} onClick={async () => { await act({ action: "updateDescription", description }); descriptionDirty.current = false; }}>概要を保存</button>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <h2>メインフィードの背景</h2>
+          <div className={styles.form}>
+            <label className={styles.filePick}>背景画像を選ぶ
+              <input type="file" accept="image/*" onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                setBusy(true);
+                try {
+                  const url = await upload(file, "background");
+                  await act({ action: "updateBackground", backgroundUrl: url });
+                } catch (err) {
+                  setError(err.message);
+                  setBusy(false);
+                }
+              }} />
+            </label>
           </div>
         </section>
 

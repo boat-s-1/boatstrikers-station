@@ -18,6 +18,21 @@ function initialLetter(name) {
   return String(name || "?").trim().slice(0, 1) || "?";
 }
 
+function DescriptionBody({ text }) {
+  const value = String(text || "").trim();
+  if (!value) return <p className={styles.empty}>概要はまだありません。</p>;
+  const parts = value.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <p className={styles.descriptionBody}>
+      {parts.map((part, index) => (
+        /^https?:\/\//.test(part)
+          ? <a key={`${part}-${index}`} href={part} target="_blank" rel="noopener noreferrer">{part}</a>
+          : <span key={`${part}-${index}`}>{part}</span>
+      ))}
+    </p>
+  );
+}
+
 function useStickToBottom(items, resetKey) {
   const ref = useRef(null);
   const stick = useRef(true);
@@ -77,6 +92,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
   const feedStick = useStickToBottom(posts, data?.broadcast?.id || "off");
   const commentStick = useStickToBottom(comments, data?.broadcast?.id || "off");
   const color = data?.streamer?.color || "#98274b";
+  const backgroundUrl = data?.backgroundUrl || "/bs-live/stage-bg.webp";
 
   async function load() {
     const query = archiveId ? `?archiveId=${encodeURIComponent(archiveId)}` : "";
@@ -212,9 +228,9 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
               <h2>メインフィード</h2>
               <span>{data?.streamer?.name || ""}</span>
             </div>
-            <div className={styles.player}>
+            <div className={styles.player} style={{ "--stage-bg": `url("${backgroundUrl}")` }}>
               <div className={styles.frameStage} key={`${data?.streamer?.id || "frame"}-${frameKey}`}>
-                <div className={styles.screen}>
+                <div className={styles.screen} style={{ "--stage-bg": `url("${backgroundUrl}")` }}>
                   <div className={styles.feed} ref={feedStick.ref} onScroll={feedStick.onScroll}>
                     {!posts.length ? <p className={styles.empty}>{data?.live ? "配信者の投稿を待っています。" : "現在はオフエアです。"}</p> : null}
                     {posts.map((post) => (
@@ -246,9 +262,19 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
             </div>
           </div>
 
+          <div className={styles.lower}>
+          <div className={`${styles.panel} ${styles.descriptionPanel}`}>
+            <div className={styles.panelHead}>
+              <h2>概要欄</h2>
+            </div>
+            <div className={styles.descriptionBox}>
+              <DescriptionBody text={data?.description || data?.broadcast?.description || ""} />
+            </div>
+          </div>
+
           <div className={styles.panel}>
             <div className={styles.panelHead}>
-              <h2>コメント</h2>
+              <h2>コメント欄</h2>
               <span>{comments.length}件</span>
             </div>
             <div className={styles.commentWrap}>
@@ -274,6 +300,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
                 <button type="submit" disabled={!data?.live || sending}>送る</button>
               </form>
             ) : null}
+          </div>
           </div>
         </section>
       </div>
