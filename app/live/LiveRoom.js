@@ -113,6 +113,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
   const lastPostId = useRef("");
   const lastReactionId = useRef("");
   const lastStreamerId = useRef("");
+  const lastExpressionId = useRef("");
   const [frameKey, setFrameKey] = useState(0);
 
   const posts = data?.posts || [];
@@ -122,6 +123,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
   const color = data?.streamer?.color || "#98274b";
   const backgroundPcUrl = data?.backgroundPcUrl || data?.backgroundUrl || "/bs-live/stage-bg.webp";
   const backgroundMobileUrl = data?.backgroundMobileUrl || "/bs-live/bg-portrait-1.webp";
+  const bubbleText = speech || data?.fixedSpeech || "";
 
   async function load() {
     const query = archiveId ? `?archiveId=${encodeURIComponent(archiveId)}` : "";
@@ -159,11 +161,18 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
     if (!data) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const streamerId = data.streamer?.id || "";
-    if (lastStreamerId.current && lastStreamerId.current !== streamerId) {
+    const streamerChanged = Boolean(lastStreamerId.current && lastStreamerId.current !== streamerId);
+    if (streamerChanged) {
       setFrameKey((value) => value + 1);
       if (!reduce) setMotion("swap");
     }
     lastStreamerId.current = streamerId;
+
+    const expressionId = data.expressionId || data.streamer?.expressionId || data.streamer?.characterUrl || "";
+    if (!streamerChanged && lastExpressionId.current && lastExpressionId.current !== expressionId) {
+      if (!reduce) setMotion("pop");
+    }
+    lastExpressionId.current = expressionId;
 
     const newestComment = comments[comments.length - 1];
     if (newestComment && newestComment.id !== lastCommentId.current) {
@@ -281,16 +290,16 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
                     ))}
                   </div>
                   {feedStick.showNew ? <button type="button" className={styles.newPill} onClick={feedStick.jump}>新しいメッセージ</button> : null}
-                  {data?.streamer?.characterUrl ? (
-                    <>
-                      {speech ? <div className={styles.speech}>{speech}</div> : null}
-                      <div className={styles.mascot} aria-hidden="true">
-                        <img className={styles[motion] || styles.idle} src={data.streamer.characterUrl} alt="" />
-                      </div>
-                    </>
-                  ) : null}
                 </div>
                 {data?.streamer?.frameUrl ? <img className={styles.frameArt} src={data.streamer.frameUrl} alt="" /> : null}
+                {data?.streamer?.characterUrl ? (
+                  <>
+                    {bubbleText ? <div className={`${styles.speech} ${speech ? styles.speechTalk : styles.speechFixed}`}>{bubbleText}</div> : null}
+                    <div className={styles.mascot} aria-hidden="true">
+                      <img className={styles[motion] || styles.idle} src={data.streamer.characterUrl} alt="" />
+                    </div>
+                  </>
+                ) : null}
               </div>
             </div>
           </div>

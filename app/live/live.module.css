@@ -185,7 +185,7 @@
   aspect-ratio: 9 / 16;
   margin: 0 auto;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 18px;
   background: #d7ecf8;
 }
@@ -198,6 +198,7 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  border-radius: 18px;
 }
 
 .bgMobile {
@@ -270,7 +271,7 @@
 .comments {
   height: 100%;
   overflow: auto;
-  padding: 10px 72px 92px 8px;
+  padding: 10px 28px 132px 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -278,7 +279,7 @@
 
 .comments {
   height: min(62vh, 640px);
-  padding: 12px 12px 12px;
+  padding: 12px;
 }
 
 .comments {
@@ -386,11 +387,11 @@
 
 .mascot {
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 72px;
+  right: 0;
+  bottom: 2px;
+  width: 128px;
   pointer-events: none;
-  z-index: 3;
+  z-index: 4;
 }
 
 .mascot img {
@@ -402,28 +403,47 @@
 
 .speech {
   position: absolute;
-  right: 8px;
-  bottom: 78px;
-  z-index: 4;
-  width: min(168px, calc(100% - 16px));
-  max-width: 168px;
+  right: 118px;
+  bottom: 108px;
+  z-index: 5;
+  width: min(176px, calc(100% - 128px));
+  max-width: 176px;
   background: #fff;
   border: 2px solid var(--live-color, #98274b);
-  border-radius: 14px;
+  border-radius: 16px 16px 6px 16px;
   padding: 8px 10px;
   font-size: 12px;
   font-weight: 800;
-  line-height: 1.45;
+  line-height: 1.4;
   color: #17345c;
   white-space: normal;
   overflow-wrap: anywhere;
   box-shadow: 0 8px 18px rgba(16, 40, 70, .12);
 }
 
+.speech::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  bottom: -9px;
+  border-width: 9px 8px 0 0;
+  border-style: solid;
+  border-color: var(--live-color, #98274b) transparent transparent transparent;
+}
+
+.speechFixed {
+  background: color-mix(in srgb, var(--live-color, #98274b) 12%, #fff);
+}
+
+.speechTalk {
+  background: #fff;
+}
+
 .idle { animation: bob 2.4s ease-in-out infinite; }
 .bounce { animation: bounce .55s ease; }
 .talk { animation: talk .45s ease-in-out infinite; }
 .swap { animation: swap .55s ease; }
+.pop { animation: pop .48s ease; }
 .wave { animation: wave .7s ease; }
 .jump { animation: jump .7s ease; }
 .happy { animation: happy .8s ease; }
@@ -443,6 +463,11 @@
 @keyframes swap {
   0% { transform: scale(.7) translateY(12px); opacity: 0; }
   100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+@keyframes pop {
+  0% { transform: scale(.78); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
 }
 @keyframes wave {
   0%, 100% { transform: rotate(0); }
@@ -653,17 +678,26 @@
     transform: translate(-50%, -50%) rotate(90deg);
   }
   .screen {
-    left: 10.6%;
-    right: 12.4%;
-    top: 12.8%;
-    bottom: 12.8%;
+    left: 12.2%;
+    right: 13.2%;
+    top: 15.4%;
+    bottom: 14.2%;
     border-radius: 18px;
   }
   .feed {
-    padding: 10px 78px 78px 12px;
+    padding: 16px 28px 148px 12px;
   }
   .mascot {
-    width: 92px;
+    width: 168px;
+    right: 6px;
+    bottom: 4px;
+  }
+  .speech {
+    right: 176px;
+    bottom: 136px;
+    width: min(240px, 34%);
+    max-width: 240px;
+    font-size: 14px;
   }
   .comments {
     height: min(56vw, 520px);
@@ -689,19 +723,29 @@
   }
   .feed {
     height: 100%;
-    padding: 8px 64px 78px 12px;
+    padding: 8px 18px 128px 12px;
   }
   .comments {
     height: 42vh;
     padding: 12px;
   }
   .mascot {
-    width: 64px;
+    width: 118px;
+    right: 0;
+    bottom: 6px;
   }
   .speech {
-    right: 6px;
-    bottom: 68px;
-    width: min(150px, calc(100% - 12px));
+    right: 104px;
+    bottom: 112px;
+    width: min(148px, calc(100% - 112px));
+    max-width: 148px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .newPill {
+    bottom: 118px;
   }
   .composer {
     grid-template-columns: 1fr;
@@ -718,7 +762,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .idle, .bounce, .talk, .swap, .wave, .jump, .happy, .frameStage, .bgLayerIn {
+  .idle, .bounce, .talk, .swap, .pop, .wave, .jump, .happy, .frameStage, .bgLayerIn {
     animation: none !important;
   }
   .bgLayerIn {

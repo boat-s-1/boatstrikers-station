@@ -242,6 +242,49 @@
   cursor: pointer;
 }
 
+.exprGallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.exprCard {
+  border: 2px solid #d4eaf7;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    linear-gradient(45deg, #eef6fb 25%, transparent 25%) 0 0 / 12px 12px,
+    linear-gradient(-45deg, #eef6fb 25%, transparent 25%) 0 0 / 12px 12px,
+    #fff;
+}
+
+.exprPick {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #163555;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.exprPick img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  display: block;
+  padding: 6px;
+}
+
+.exprPick span {
+  padding: 4px 6px 8px;
+  background: rgba(255, 255, 255, .92);
+}
+
 .checkRow {
   display: flex;
   align-items: center;

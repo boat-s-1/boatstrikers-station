@@ -61,6 +61,8 @@ export default function LiveAdminClient() {
   const [busy, setBusy] = useState(false);
   const [rotateMinutes, setRotateMinutes] = useState(5);
   const rotateDirty = useRef(false);
+  const [fixedSpeech, setFixedSpeech] = useState("");
+  const speechDirty = useRef(false);
 
   async function refresh() {
     const snapshot = await adminFetch();
@@ -68,6 +70,7 @@ export default function LiveAdminClient() {
     setError("");
     if (!descriptionDirty.current) setDescription(snapshot.description || "");
     if (!rotateDirty.current) setRotateMinutes(snapshot.autoRotateMinutes || 5);
+    if (!speechDirty.current) setFixedSpeech(snapshot.fixedSpeech || "");
   }
 
   useEffect(() => {
@@ -289,6 +292,66 @@ export default function LiveAdminClient() {
             </label>
             <button className={styles.primaryBtn} type="submit" disabled={busy || !data?.live}>投稿する</button>
           </form>
+        </section>
+
+        <section className={styles.card}>
+          <h2>キャラクターの表情</h2>
+          <p className={styles.help}>いまの配信者の表情をタップすると、視聴ページのキャラクターがすぐに切り替わります。</p>
+          <div className={styles.exprGallery}>
+            {(data?.expressions?.[data?.currentStreamerId] || []).map((item) => {
+              const selected = item.id === data?.selectedExpressionIds?.[data?.currentStreamerId];
+              return (
+                <div key={item.id} className={`${styles.exprCard} ${selected ? styles.bgCardOn : ""}`}>
+                  <button
+                    type="button"
+                    className={styles.exprPick}
+                    disabled={busy}
+                    aria-pressed={selected}
+                    onClick={() => act({ action: "selectExpression", streamerId: data.currentStreamerId, id: item.id })}
+                  >
+                    <img src={item.url} alt={item.label || "表情"} />
+                    <span>{item.label || "表情"}</span>
+                  </button>
+                  {item.builtin ? null : (
+                    <button type="button" className={styles.bgDelete} disabled={busy} onClick={() => act({ action: "deleteExpression", streamerId: data.currentStreamerId, id: item.id })}>削除</button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <label className={styles.filePick}>
+            この配信者の表情を追加
+            <input type="file" accept="image/*" disabled={busy} onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              setBusy(true);
+              try {
+                const url = await upload(file, "expression");
+                await act({ action: "addExpression", streamerId: data.currentStreamerId, url });
+              } catch (err) {
+                setError(err.message);
+                setBusy(false);
+              }
+            }} />
+          </label>
+        </section>
+
+        <section className={styles.card}>
+          <h2>キャラクターの吹き出し</h2>
+          <p className={styles.help}>固定のひとことを入れると、キャラクターの横にずっと出ます。投稿したときの吹き出しは少しだけ出て、そのあと固定の文に戻ります。</p>
+          <div className={styles.form}>
+            <input
+              value={fixedSpeech}
+              onChange={(event) => { setFixedSpeech(event.target.value); speechDirty.current = true; }}
+              maxLength={40}
+              placeholder="例：蒲郡11R予想中！"
+            />
+            <div className={styles.row}>
+              <button className={styles.primaryBtn} type="button" disabled={busy} onClick={async () => { await act({ action: "updateFixedSpeech", text: fixedSpeech }); speechDirty.current = false; }}>吹き出しを保存</button>
+              <button className={styles.ghostBtn} type="button" disabled={busy} onClick={async () => { setFixedSpeech(""); await act({ action: "updateFixedSpeech", text: "" }); speechDirty.current = false; }}>消す</button>
+            </div>
+          </div>
         </section>
 
         <section className={styles.card}>

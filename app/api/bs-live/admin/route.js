@@ -33,7 +33,7 @@ export async function POST(request) {
       const file = form.get("file");
       const kind = String(form.get("kind") || "post");
       const backgroundKind = kind === "background" || kind === "backgroundLandscape" || kind === "backgroundPortrait";
-      const processed = await processUpload(file, { maxEdge: kind === "avatar" ? 512 : kind === "frame" ? 1400 : backgroundKind ? 1920 : 1600 });
+      const processed = await processUpload(file, { maxEdge: kind === "avatar" ? 512 : kind === "frame" ? 1400 : kind === "expression" ? 720 : backgroundKind ? 1920 : 1600 });
       const url = await saveUploadedMedia(processed);
       return NextResponse.json({ url });
     }
