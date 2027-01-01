@@ -52,6 +52,7 @@ const sitemapGroups = [
     links: [
       { title: "ふなけん研究部", description: "学校を舞台にしたボートレース漫画・ショート動画です。", href: "/comic" },
       { title: "ボート・ナイト・ニッポン", description: "一果・初音・キイナが届けるラジオ番組です。", href: "/radio" },
+      { title: "BS LIVE", description: "一果・キイナ・初音のリアルタイム配信とコメントを楽しめます。", href: "/live" },
       { title: "番組表", description: "動画、ラジオ、noteなどの配信予定を確認できます。", href: "/schedule" },
     ],
   },

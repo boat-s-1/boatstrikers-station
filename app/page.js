@@ -78,6 +78,7 @@ const groups = [
     ["一果図書館", "/library"],
     ["教えて！一果センセー", "/ichika-sensei"],
     ["ブログ", "/blog"],
+    ["BS LIVE", "/live"],
     ["番組表", "/schedule"],
     ["note", "https://note.com/boat_strikers"],
   ] },

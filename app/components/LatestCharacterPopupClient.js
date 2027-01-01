@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import styles from "./LatestCharacterPopup.module.css";
 
-const HIDE_PREFIXES = ["/admin", "/members", "/bsc2/admin", "/bsc2/login"];
+const HIDE_PREFIXES = ["/admin", "/members", "/bsc2/admin", "/bsc2/login", "/live"];
 
 function todayKey() {
   try {

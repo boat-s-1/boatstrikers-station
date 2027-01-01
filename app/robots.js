@@ -19,6 +19,7 @@ export default function robots() {
         "/bsc2/auth-debug/",
         "/members/",
         "/admin/schedule/login/",
+        "/live/admin",
       ],
     },
     sitemap: `${BASE_URL}/sitemap.xml`,
