@@ -18,6 +18,49 @@ function initialLetter(name) {
   return String(name || "?").trim().slice(0, 1) || "?";
 }
 
+function StageBackground({ url }) {
+  const [shown, setShown] = useState(url);
+  const [incoming, setIncoming] = useState("");
+
+  useEffect(() => {
+    if (!url || url === shown) return undefined;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setShown(url);
+      setIncoming("");
+      return undefined;
+    }
+    setIncoming(url);
+    const timer = window.setTimeout(() => {
+      setShown(url);
+      setIncoming("");
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [url, shown]);
+
+  return (
+    <div className={styles.bgStack} aria-hidden="true">
+      <div className={styles.bgLayer} style={{ backgroundImage: `url("${shown}")` }} />
+      {incoming ? <div className={`${styles.bgLayer} ${styles.bgLayerIn}`} style={{ backgroundImage: `url("${incoming}")` }} /> : null}
+    </div>
+  );
+}
+
+function DescriptionBody({ text }) {
+  const value = String(text || "").trim();
+  if (!value) return <p className={styles.empty}>概要はまだありません。</p>;
+  const parts = value.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <p className={styles.descriptionBody}>
+      {parts.map((part, index) => (
+        /^https?:\/\//.test(part)
+          ? <a key={`${part}-${index}`} href={part} target="_blank" rel="noopener noreferrer">{part}</a>
+          : <span key={`${part}-${index}`}>{part}</span>
+      ))}
+    </p>
+  );
+}
+
 function useStickToBottom(items, resetKey) {
   const ref = useRef(null);
   const stick = useRef(true);
@@ -70,12 +113,17 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
   const lastPostId = useRef("");
   const lastReactionId = useRef("");
   const lastStreamerId = useRef("");
+  const lastExpressionId = useRef("");
+  const [frameKey, setFrameKey] = useState(0);
 
   const posts = data?.posts || [];
   const comments = data?.comments || [];
   const feedStick = useStickToBottom(posts, data?.broadcast?.id || "off");
   const commentStick = useStickToBottom(comments, data?.broadcast?.id || "off");
   const color = data?.streamer?.color || "#98274b";
+  const backgroundPcUrl = data?.backgroundPcUrl || data?.backgroundUrl || "/bs-live/stage-bg.webp";
+  const backgroundMobileUrl = data?.backgroundMobileUrl || "/bs-live/bg-portrait-1.webp";
+  const bubbleText = speech || data?.fixedSpeech || "";
 
   async function load() {
     const query = archiveId ? `?archiveId=${encodeURIComponent(archiveId)}` : "";
@@ -113,10 +161,18 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
     if (!data) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const streamerId = data.streamer?.id || "";
-    if (lastStreamerId.current && lastStreamerId.current !== streamerId && !reduce) {
-      setMotion("swap");
+    const streamerChanged = Boolean(lastStreamerId.current && lastStreamerId.current !== streamerId);
+    if (streamerChanged) {
+      setFrameKey((value) => value + 1);
+      if (!reduce) setMotion("swap");
     }
     lastStreamerId.current = streamerId;
+
+    const expressionId = data.expressionId || data.streamer?.expressionId || data.streamer?.characterUrl || "";
+    if (!streamerChanged && lastExpressionId.current && lastExpressionId.current !== expressionId) {
+      if (!reduce) setMotion("pop");
+    }
+    lastExpressionId.current = expressionId;
 
     const newestComment = comments[comments.length - 1];
     if (newestComment && newestComment.id !== lastCommentId.current) {
@@ -205,43 +261,62 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
         {error ? <p className={styles.error}>{error}</p> : null}
 
         <section className={styles.stage}>
-          <div className={styles.panel}>
+          <div className={`${styles.panel} ${styles.playerPanel}`}>
             <div className={styles.panelHead}>
               <h2>メインフィード</h2>
               <span>{data?.streamer?.name || ""}</span>
             </div>
-            <div className={styles.feedWrap}>
-              <div className={styles.feed} ref={feedStick.ref} onScroll={feedStick.onScroll}>
-                {!posts.length ? <p className={styles.empty}>{data?.live ? "配信者の投稿を待っています。" : "現在はオフエアです。"}</p> : null}
-                {posts.map((post) => (
-                  <article className={`${styles.msg} ${styles.msgAdmin}`} key={post.id}>
-                    <img className={styles.avatar} src={post.avatarUrl || data.streamer.avatarUrl} alt="" />
-                    <div className={styles.bubbleCol}>
-                      <span className={styles.name}>{post.streamerName || data.streamer.name}</span>
-                      <div className={`${styles.bubble} ${styles.adminBubble}`} style={post.color ? { "--live-color": post.color } : undefined}>
-                        {post.text}
-                        {post.imageUrl ? <img src={post.imageUrl} alt="配信画像" /> : null}
-                      </div>
-                      <time className={styles.time}>{formatTime(post.createdAt)}</time>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              {feedStick.showNew ? <button type="button" className={styles.newPill} onClick={feedStick.jump}>新しいメッセージ</button> : null}
-              {data?.streamer?.characterUrl ? (
-                <>
-                  {speech ? <div className={styles.speech}>{speech}</div> : null}
-                  <div className={styles.mascot} aria-hidden="true">
-                    <img className={styles[motion] || styles.idle} src={data.streamer.characterUrl} alt="" />
+            <div className={styles.player}>
+              <div className={styles.bgPc}><StageBackground url={backgroundPcUrl} /></div>
+              <div className={styles.bgMobile}><StageBackground url={backgroundMobileUrl} /></div>
+              <div className={styles.frameStage} data-frame={data?.streamer?.id || ""} key={`${data?.streamer?.id || "frame"}-${frameKey}`}>
+                <div className={styles.screen}>
+                  <div className={styles.bgPc}><StageBackground url={backgroundPcUrl} /></div>
+                  <div className={styles.bgMobile}><StageBackground url={backgroundMobileUrl} /></div>
+                  <div className={styles.feed} ref={feedStick.ref} onScroll={feedStick.onScroll}>
+                    {!posts.length ? <p className={styles.empty}>{data?.live ? "配信者の投稿を待っています。" : "現在はオフエアです。"}</p> : null}
+                    {posts.map((post) => (
+                      <article className={`${styles.msg} ${styles.msgAdmin}`} key={post.id}>
+                        <img className={styles.avatar} src={post.avatarUrl || data.streamer.avatarUrl} alt="" />
+                        <div className={styles.bubbleCol}>
+                          <span className={styles.name}>{post.streamerName || data.streamer.name}</span>
+                          <div className={`${styles.bubble} ${styles.adminBubble}`} style={post.color ? { "--live-color": post.color } : undefined}>
+                            {post.text}
+                            {post.imageUrl ? <img src={post.imageUrl} alt="配信画像" /> : null}
+                          </div>
+                          <time className={styles.time}>{formatTime(post.createdAt)}</time>
+                        </div>
+                      </article>
+                    ))}
                   </div>
-                </>
-              ) : null}
+                  {feedStick.showNew ? <button type="button" className={styles.newPill} onClick={feedStick.jump}>新しいメッセージ</button> : null}
+                </div>
+                {data?.streamer?.frameUrl ? <img className={styles.frameArt} src={data.streamer.frameUrl} alt="" /> : null}
+                {data?.streamer?.characterUrl ? (
+                  <>
+                    {bubbleText ? <div className={`${styles.speech} ${speech ? styles.speechTalk : styles.speechFixed}`}>{bubbleText}</div> : null}
+                    <div className={styles.mascot} aria-hidden="true">
+                      <img className={styles[motion] || styles.idle} src={data.streamer.characterUrl} alt="" />
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.lower}>
+          <div className={`${styles.panel} ${styles.descriptionPanel}`}>
+            <div className={styles.panelHead}>
+              <h2>概要欄</h2>
+            </div>
+            <div className={styles.descriptionBox}>
+              <DescriptionBody text={data?.description || data?.broadcast?.description || ""} />
             </div>
           </div>
 
           <div className={styles.panel}>
             <div className={styles.panelHead}>
-              <h2>コメント</h2>
+              <h2>コメント欄</h2>
               <span>{comments.length}件</span>
             </div>
             <div className={styles.commentWrap}>
@@ -267,6 +342,7 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
                 <button type="submit" disabled={!data?.live || sending}>送る</button>
               </form>
             ) : null}
+          </div>
           </div>
         </section>
       </div>
