@@ -1,3 +1,4 @@
+import LiveFontRoot from "../../live/LiveFontRoot";
 import LiveAdminClient from "./LiveAdminClient";
 
 export const dynamic = "force-dynamic";
@@ -8,5 +9,5 @@ export const metadata = {
 };
 
 export default function AdminLivePage() {
-  return <LiveAdminClient />;
+  return <LiveFontRoot><LiveAdminClient /></LiveFontRoot>;
 }

@@ -452,6 +452,7 @@
   color: #17345c;
   white-space: normal;
   overflow-wrap: anywhere;
+  word-break: break-word;
   box-shadow: 0 8px 18px rgba(16, 40, 70, .12);
 }
 
@@ -797,10 +798,10 @@
   .speech {
     right: 104px;
     bottom: 112px;
-    width: min(148px, calc(100% - 112px));
-    max-width: 148px;
+    width: min(168px, calc(100% - 112px));
+    max-width: 168px;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
