@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import styles from "./liveAdmin.module.css";
+
+async function adminFetch(options) {
+  const response = await fetch("/api/bs-live/admin", { cache: "no-store", ...options });
+  const json = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    window.location.href = "/admin-login";
+    throw new Error("ログインしてください。");
+  }
+  if (!response.ok) {
+    const error = new Error(json.error || "操作に失敗しました。");
+    error.status = response.status;
+    throw error;
+  }
+  return json;
+}
+
+export default function LiveAdminClient() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [title, setTitle] = useState("");
+  const [postText, setPostText] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function refresh() {
+    const snapshot = await adminFetch();
+    setData(snapshot);
+    setError("");
+  }
+
+  useEffect(() => {
+    let alive = true;
+    async function tick() {
+      try {
+        if (!alive) return;
+        await refresh();
+      } catch (err) {
+        if (alive && err.message !== "ログインしてください。") setError(err.message);
+      }
+    }
+    tick();
+    const timer = window.setInterval(tick, 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  async function act(payload) {
+    setBusy(true);
+    try {
+      const snapshot = await adminFetch({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      setData(snapshot);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function upload(file, kind) {
+    const form = new FormData();
+    form.set("file", file);
+    form.set("kind", kind);
+    const json = await adminFetch({ method: "POST", body: form });
+    return json.url;
+  }
+
+  async function sendPost(event) {
+    event.preventDefault();
+    const file = event.target.image.files?.[0];
+    setBusy(true);
+    try {
+      let imageUrl = "";
+      if (file) imageUrl = await upload(file, "post");
+      await act({ action: "post", text: postText, imageUrl });
+      setPostText("");
+      event.target.image.value = "";
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  async function changeImage(streamerId, kind, file) {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const url = await upload(file, kind);
+      await act({
+        action: "updateStreamer",
+        streamerId,
+        [kind === "avatar" ? "avatarUrl" : "characterUrl"]: url,
+      });
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.shell}>
+        <header className={styles.hero}>
+          <div>
+            <span className={styles.kicker}>BOATSTRIKERS CMS</span>
+            <h1>BS LIVE 管理</h1>
+            <p>{data?.live ? `LIVE ／ ${data.broadcast?.title}` : "OFF AIR"} ／ 既存の管理ログインで操作します。</p>
+          </div>
+          <div className={styles.links}>
+            <a href="/admin">管理画面一覧</a>
+            <a href="/live" target="_blank" rel="noreferrer">視聴ページ</a>
+          </div>
+        </header>
+
+        {error ? <p className={`${styles.notice} ${styles.error}`}>{error}</p> : null}
+
+        <section className={styles.card}>
+          <h2>いまの配信者</h2>
+          <div className={styles.streamerPick}>
+            {(data?.streamers || []).map((item) => (
+              <button key={item.id} type="button" aria-pressed={item.id === data.currentStreamerId} onClick={() => act({ action: "selectStreamer", streamerId: item.id })}>
+                <img src={item.avatarUrl} alt="" />
+                {item.name}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <h2>配信の開始・終了</h2>
+          <div className={styles.form}>
+            <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={40} placeholder="企画名" />
+            <div className={styles.row}>
+              <button className={styles.primaryBtn} type="button" disabled={busy || data?.live} onClick={() => act({ action: "startBroadcast", streamerId: data.currentStreamerId, title })}>配信開始</button>
+              <button className={styles.dangerBtn} type="button" disabled={busy || !data?.live} onClick={() => act({ action: "endBroadcast" })}>配信終了</button>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <h2>メインフィードへ投稿</h2>
+          <form className={styles.form} onSubmit={sendPost}>
+            <textarea value={postText} onChange={(event) => setPostText(event.target.value)} maxLength={400} rows={3} placeholder="スマホから文章を送れます" />
+            <label className={styles.filePick}>
+              画像を選ぶ（カメラロール）
+              <input name="image" type="file" accept="image/*" />
+            </label>
+            <button className={styles.primaryBtn} type="submit" disabled={busy || !data?.live}>投稿する</button>
+          </form>
+        </section>
+
+        <section className={styles.card}>
+          <h2>マスコットのリアクション</h2>
+          <div className={styles.row}>
+            <button className={styles.ghostBtn} type="button" onClick={() => act({ action: "react", reaction: "wave" })}>手を振る</button>
+            <button className={styles.ghostBtn} type="button" onClick={() => act({ action: "react", reaction: "jump" })}>ジャンプ</button>
+            <button className={styles.ghostBtn} type="button" onClick={() => act({ action: "react", reaction: "happy" })}>喜ぶ</button>
+          </div>
+        </section>
+
+        <section className={styles.card}>
+          <h2>配信者の見た目</h2>
+          {(data?.streamers || []).map((item) => (
+            <div key={item.id} className={styles.form} style={{ marginBottom: 16 }}>
+              <strong>{item.name}</strong>
+              <label>テーマカラー
+                <input type="color" defaultValue={item.color} onBlur={(event) => act({ action: "updateStreamer", streamerId: item.id, color: event.target.value })} />
+              </label>
+              <label className={styles.filePick}>アイコン画像を選ぶ
+                <input type="file" accept="image/*" onChange={(event) => changeImage(item.id, "avatar", event.target.files?.[0])} />
+              </label>
+              <label className={styles.filePick}>キャラクター画像を選ぶ
+                <input type="file" accept="image/*" onChange={(event) => changeImage(item.id, "character", event.target.files?.[0])} />
+              </label>
+            </div>
+          ))}
+        </section>
+
+        <section className={styles.card}>
+          <h2>投稿とコメントの削除</h2>
+          {(data?.posts || []).filter((item) => !item.deleted).map((post) => (
+            <div className={styles.modItem} key={post.id}>
+              <span>投稿: {post.text || "画像"}</span>
+              <button type="button" className={styles.ghostBtn} onClick={() => act({ action: "deletePost", id: post.id })}>削除</button>
+            </div>
+          ))}
+          {(data?.comments || []).filter((item) => !item.deleted).map((comment) => (
+            <div className={styles.modItem} key={comment.id}>
+              <span>{comment.nickname}: {comment.text}</span>
+              <button type="button" className={styles.ghostBtn} onClick={() => act({ action: "deleteComment", id: comment.id })}>削除</button>
+            </div>
+          ))}
+        </section>
+
+        <section className={styles.card}>
+          <h2>アーカイブ削除</h2>
+          {(data?.archives || []).map((item) => (
+            <div className={styles.modItem} key={item.id}>
+              <span>{item.title} ／ {item.streamerName}</span>
+              <button type="button" className={styles.ghostBtn} onClick={() => act({ action: "deleteArchive", id: item.id })}>削除</button>
+            </div>
+          ))}
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -1,10 +1,10 @@
-import AdminClient from "./AdminClient";
+import { redirect } from "next/navigation";
 
 export const metadata = {
   title: "BS LIVE 管理",
   robots: { index: false, follow: false, noarchive: true },
 };
 
-export default function LiveAdminPage() {
-  return <AdminClient />;
+export default function LiveAdminRedirectPage() {
+  redirect("/admin/live");
 }
