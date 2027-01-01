@@ -20,6 +20,7 @@ export default function robots() {
         "/members/",
         "/admin/schedule/login/",
         "/live/admin",
+        "/admin/live",
       ],
     },
     sitemap: `${BASE_URL}/sitemap.xml`,

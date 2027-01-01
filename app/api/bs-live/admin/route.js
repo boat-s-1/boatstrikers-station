@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
-import { isLiveAdminAuthenticated, isLiveAdminConfigured } from "../../../../lib/bsLive/auth";
+import { isAdminAuthenticated } from "../../../admin/sync/_lib/adminAuth";
 import { processUpload } from "../../../../lib/bsLive/images";
 import { adminSnapshot, runAdminAction, saveUploadedMedia } from "../../../../lib/bsLive/store";
 
 export const dynamic = "force-dynamic";
 
 async function guard() {
-  if (!isLiveAdminConfigured()) {
-    return NextResponse.json({ error: "BS_LIVE_ADMIN_PASSWORD が未設定です。" }, { status: 503 });
-  }
-  if (!(await isLiveAdminAuthenticated())) {
+  if (!(await isAdminAuthenticated().catch(() => false))) {
     return NextResponse.json({ error: "ログインしてください。" }, { status: 401 });
   }
   return null;

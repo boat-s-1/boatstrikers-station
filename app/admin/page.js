@@ -16,6 +16,7 @@ const GROUPS = [
       { href: "/admin/schedule", icon: "📅", title: "番組表・今日の予定", text: "週間番組表と今日の予定を更新" },
       { href: "/admin/alerts", icon: "🔔", title: "アラート管理", text: "LINE通知・3理論・展示データ対応状況を管理" },
       { href: "/admin/ticker", icon: "📢", title: "速報テロップ", text: "トップに流す最新情報を編集" },
+      { href: "/admin/live", icon: "📡", title: "BS LIVE", text: "一果・キイナ・初音の配信開始、投稿、コメント管理" },
     ],
   },
   {
@@ -88,6 +89,7 @@ const FAVORITES = [
   { href: "/admin/realtime", icon: "⚡", title: "リアルタイム更新" },
   { href: "/admin/schedule", icon: "📅", title: "今日の予定" },
   { href: "/admin/alerts", icon: "🔔", title: "アラート管理" },
+  { href: "/admin/live", icon: "📡", title: "BS LIVE" },
   { href: "/admin/x-night-posts", icon: "🌙", title: "今夜のX投稿候補" },
   { href: "/admin/data-lab-social", icon: "📊", title: "DATA LAB SNS" },
   { href: "/admin/data-lab-social#minamo-comic", icon: "🏫", title: "みなも学園4コマ" },
