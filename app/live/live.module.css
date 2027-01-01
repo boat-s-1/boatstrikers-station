@@ -8,8 +8,9 @@
 }
 
 .shell {
-  width: min(1100px, 100%);
+  width: min(1180px, 100%);
   margin: 0 auto;
+  padding-inline: 8px;
 }
 
 .topBar {
@@ -111,9 +112,9 @@
 
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(280px, .8fr);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
   gap: 12px;
-  min-height: calc(100vh - 180px);
+  align-items: start;
 }
 
 .panel {
@@ -143,7 +144,52 @@
   font-weight: 950;
 }
 
-.feedWrap,
+.playerPanel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.playerPanel .panelHead {
+  border-radius: 18px 18px 0 0;
+}
+
+.player {
+  width: min(100%, calc(min(78vh, 760px) * 9 / 16));
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  position: relative;
+}
+
+.frameStage {
+  position: absolute;
+  inset: 0;
+  animation: frameIn .45s ease;
+}
+
+.screen {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 13.6%;
+  bottom: 11.6%;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #fff;
+}
+
+.frameArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+}
+
 .commentWrap {
   position: relative;
   flex: 1;
@@ -152,12 +198,17 @@
 
 .feed,
 .comments {
-  height: min(62vh, 640px);
+  height: 100%;
   overflow: auto;
-  padding: 12px 108px 148px 12px;
+  padding: 10px 72px 92px 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.comments {
+  height: min(62vh, 640px);
+  padding: 12px 12px 12px;
 }
 
 .comments {
@@ -265,9 +316,9 @@
 
 .mascot {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 108px;
+  right: 4px;
+  bottom: 4px;
+  width: 72px;
   pointer-events: none;
   z-index: 3;
 }
@@ -281,11 +332,11 @@
 
 .speech {
   position: absolute;
-  right: 12px;
-  bottom: 118px;
+  right: 8px;
+  bottom: 78px;
   z-index: 4;
-  width: min(200px, calc(100% - 24px));
-  max-width: 200px;
+  width: min(168px, calc(100% - 16px));
+  max-width: 168px;
   background: #fff;
   border: 2px solid var(--live-color, #98274b);
   border-radius: 14px;
@@ -335,6 +386,10 @@
 @keyframes happy {
   0%, 100% { transform: scale(1); }
   40% { transform: scale(1.12); }
+}
+@keyframes frameIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .composer {
@@ -497,25 +552,70 @@
   border: 1px solid #d5e7f3;
 }
 
+@media (min-width: 861px) {
+  .player {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: 16 / 9;
+  }
+  .frameStage {
+    inset: auto;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    transform: translateY(-50%);
+  }
+  .frameArt {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: 50%;
+    height: 200%;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .screen {
+    left: 10.6%;
+    right: 12.4%;
+    top: 12.8%;
+    bottom: 12.8%;
+    border-radius: 18px;
+  }
+  .feed {
+    padding: 10px 78px 78px 12px;
+  }
+  .mascot {
+    width: 92px;
+  }
+  .comments {
+    height: min(56vw, 520px);
+  }
+}
+
 @media (max-width: 860px) {
   .stage {
     grid-template-columns: 1fr;
     min-height: 0;
   }
-  .feed, .comments {
-    height: 46vh;
+  .player {
+    width: min(100%, 390px);
   }
   .feed {
-    padding-right: 88px;
-    padding-bottom: 168px;
+    height: 100%;
+    padding: 8px 64px 78px 12px;
+  }
+  .comments {
+    height: 42vh;
+    padding: 12px;
   }
   .mascot {
-    width: 84px;
+    width: 64px;
   }
   .speech {
-    right: 8px;
-    bottom: 96px;
-    width: min(180px, calc(100% - 16px));
+    right: 6px;
+    bottom: 68px;
+    width: min(150px, calc(100% - 12px));
   }
   .composer {
     grid-template-columns: 1fr;
@@ -532,7 +632,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .idle, .bounce, .talk, .swap, .wave, .jump, .happy {
+  .idle, .bounce, .talk, .swap, .wave, .jump, .happy, .frameStage {
     animation: none !important;
   }
 }

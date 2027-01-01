@@ -98,7 +98,7 @@ export default function LiveAdminClient() {
       await act({
         action: "updateStreamer",
         streamerId,
-        [kind === "avatar" ? "avatarUrl" : "characterUrl"]: url,
+        [kind === "avatar" ? "avatarUrl" : kind === "frame" ? "frameUrl" : "characterUrl"]: url,
       });
     } catch (err) {
       setError(err.message);
@@ -180,6 +180,9 @@ export default function LiveAdminClient() {
               </label>
               <label className={styles.filePick}>キャラクター画像を選ぶ
                 <input type="file" accept="image/*" onChange={(event) => changeImage(item.id, "character", event.target.files?.[0])} />
+              </label>
+              <label className={styles.filePick}>スマホフレーム画像を選ぶ
+                <input type="file" accept="image/*" onChange={(event) => changeImage(item.id, "frame", event.target.files?.[0])} />
               </label>
             </div>
           ))}
