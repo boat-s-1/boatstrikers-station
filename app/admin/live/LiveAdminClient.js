@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./liveAdmin.module.css";
 
-async function adminFetch(options) {
-  const response = await fetch("/api/bs-live/admin", { cache: "no-store", ...options });
+async function adminFetch(options = {}) {
+  const url = options.method && options.method !== "GET" ? "/api/bs-live/admin" : `/api/bs-live/admin?ts=${Date.now()}`;
+  const response = await fetch(url, { cache: "no-store", ...options });
   const json = await response.json().catch(() => ({}));
   if (response.status === 401) {
     window.location.href = "/admin-login";
@@ -63,9 +64,10 @@ export default function LiveAdminClient() {
   const rotateDirty = useRef(false);
   const [fixedSpeech, setFixedSpeech] = useState("");
   const speechDirty = useRef(false);
+  const writeGen = useRef(0);
+  const readSeq = useRef(0);
 
-  async function refresh() {
-    const snapshot = await adminFetch();
+  function applySnapshot(snapshot) {
     setData(snapshot);
     setError("");
     if (!descriptionDirty.current) setDescription(snapshot.description || "");
@@ -73,34 +75,47 @@ export default function LiveAdminClient() {
     if (!speechDirty.current) setFixedSpeech(snapshot.fixedSpeech || "");
   }
 
+  async function refresh() {
+    const gen = writeGen.current;
+    const seq = ++readSeq.current;
+    const snapshot = await adminFetch();
+    if (gen !== writeGen.current || seq !== readSeq.current) return;
+    applySnapshot(snapshot);
+  }
+
   useEffect(() => {
     let alive = true;
+    let timer = 0;
     async function tick() {
       try {
         if (!alive) return;
         await refresh();
       } catch (err) {
         if (alive && err.message !== "ログインしてください。") setError(err.message);
+      } finally {
+        if (alive) timer = window.setTimeout(tick, 1000);
       }
     }
     tick();
-    const timer = window.setInterval(tick, 2000);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, []);
 
   async function act(payload) {
     setBusy(true);
+    writeGen.current += 1;
+    const gen = writeGen.current;
     try {
       const snapshot = await adminFetch({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      setData(snapshot);
-      setError("");
+      if (gen !== writeGen.current) return;
+      readSeq.current += 1;
+      applySnapshot(snapshot);
     } catch (err) {
       setError(err.message);
     } finally {

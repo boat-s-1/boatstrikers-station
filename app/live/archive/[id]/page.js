@@ -1,5 +1,8 @@
 import LiveRoom from "../../LiveRoom";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const metadata = {
   title: "BS LIVE アーカイブ",
   robots: { index: false, follow: true },

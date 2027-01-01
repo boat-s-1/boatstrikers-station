@@ -126,8 +126,10 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
   const bubbleText = speech || data?.fixedSpeech || "";
 
   async function load() {
-    const query = archiveId ? `?archiveId=${encodeURIComponent(archiveId)}` : "";
-    const response = await fetch(`/api/bs-live/state${query}`, { cache: "no-store" });
+    const params = new URLSearchParams();
+    if (archiveId) params.set("archiveId", archiveId);
+    params.set("ts", String(Date.now()));
+    const response = await fetch(`/api/bs-live/state?${params}`, { cache: "no-store" });
     const json = await response.json();
     if (!response.ok) throw new Error(json.error || "読み込みに失敗しました。");
     setData(json);
@@ -140,20 +142,31 @@ export default function LiveRoom({ archiveId = null, readOnly = false }) {
 
   useEffect(() => {
     let alive = true;
+    let timer = 0;
+    let seq = 0;
     async function tick() {
+      const id = ++seq;
       try {
         if (!alive) return;
-        await load();
+        const params = new URLSearchParams();
+        if (archiveId) params.set("archiveId", archiveId);
+        params.set("ts", String(Date.now()));
+        const response = await fetch(`/api/bs-live/state?${params}`, { cache: "no-store" });
+        const json = await response.json();
+        if (!response.ok) throw new Error(json.error || "読み込みに失敗しました。");
+        if (!alive || id !== seq) return;
+        setData(json);
+        setError("");
       } catch (err) {
-        if (alive) setError(err.message);
+        if (alive && id === seq) setError(err.message);
+      } finally {
+        if (alive && !archiveId) timer = window.setTimeout(tick, 1000);
       }
     }
     tick();
-    if (archiveId) return () => { alive = false; };
-    const timer = window.setInterval(tick, 1500);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, [archiveId]);
 
