@@ -1,14 +1,35 @@
+"use client";
+import {useEffect,useRef} from "react";
 import Image from "next/image";
 import styles from "./MinamoSchool.module.css";
 
 export default function MinamoMangaShelf({ entries }) {
+  const shelf=useRef(null);
+  useEffect(()=>{
+    let frame=0;
+    function openTarget(){
+      let id;
+      try{id=decodeURIComponent(window.location.hash.slice(1));}catch{return;}
+      if(!/^\d{4}-\d{2}-\d{2}-GAKUEN-\d{2}$/.test(id))return;
+      const target=document.getElementById(id);
+      if(!target||!shelf.current?.contains(target))return;
+      const details=target.querySelector("details");
+      if(!details)return;
+      details.open=true;
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>target.scrollIntoView({block:"start"}));
+    }
+    openTarget();
+    window.addEventListener("hashchange",openTarget);
+    return ()=>{window.removeEventListener("hashchange",openTarget);cancelAnimationFrame(frame);};
+  },[]);
   if (!entries.length) return null;
   return (
-    <section className={styles.section} id="manga" aria-label="4コマ漫画">
+    <section ref={shelf} className={styles.section} id="manga" aria-label="4コマ漫画">
       <div className={styles.sectionHead}><h2>4コマ漫画</h2></div>
       <div className={styles.mangaList}>
         {entries.map((entry) => (
-          <article className={styles.mangaEntry} key={entry.id} id={entry.id}>
+          <article className={styles.mangaEntry} key={entry.id} id={entry.id} style={{scrollMarginTop:110}}>
             <details className={styles.mangaDetails}>
               <summary className={styles.mangaSummary}>
                 <div className={styles.mangaThumb} aria-hidden="true">
